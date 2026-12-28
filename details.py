@@ -26,7 +26,7 @@ def polite(method, url, **kw):
     global _last
     time.sleep(max(0, _last + CRAWL_DELAY - time.time()))
     try:
-        r = requests.request(method, url, headers=HEADERS, timeout=20, **kw)
+        r = requests.request(method, url, headers=HEADERS, timeout=(8, 20), **kw)
         r.raise_for_status()
         return r.text
     finally:

@@ -24,6 +24,7 @@ import trace
 
 DAILY_RUNS = int(os.getenv("DAILY_RUNS", "150"))     # защита бесплатных лимитов на публичном сайте
 MAX_LOTS = 45
+HOSTED = bool(os.getenv("PORT"))
 INDUSTRIES = {k: v for k, v in pipeline.load("industries.json").items() if not k.startswith("_")}
 DEMO = pipeline.load("demo_company.json")
 TITLES = [(v["title"], k) for k, v in INDUSTRIES.items()]
@@ -102,7 +103,8 @@ def run_digest(*form):
                          scorer.money(l["amount"]) if l["amount"] else "не указана", s["region"] or "не указан",
                          deadline or "см. портал", "; ".join(s["blockers"]) or s["reason"], l["customer"], l["url"]])
         rows.sort(key=lambda r: -r[0])
-        msg = (f"Просмотрено лотов: **{len(lots)}**. По отраслям профиля: **{len(fit)}**. Оценено: **{len(rows)}**. "
+        day = max((l["last_seen"] for l in lots), default="")[:10]
+        msg = (f"Лоты собраны: **{day}**. Просмотрено лотов: **{len(lots)}**. По отраслям профиля: **{len(fit)}**. Оценено: **{len(rows)}**. "
                f"Сбоев: **{len(f1) + len(f2)}**.")
         if len(cls) < len(lots) or len(done) < len(fit):
             msg += " Часть лотов не обработана: модели не ответили или вышло время. Запустите ещё раз, готовое не пересчитывается."
@@ -114,7 +116,11 @@ def run_digest(*form):
 def lot_choices():
     con = connect()
     try:
-        return [(f"{l['announce_name'][:90]} ({scorer.money(l['amount'] or 0)})", l["lot_number"]) for l in lots_today(con)]
+        lots = lots_today(con)
+        if HOSTED:      # с зарубежного хостинга портал не отвечает: показываем лоты с сохранённой карточкой
+            saved = {r["lot_number"] for r in con.execute("SELECT lot_number FROM lot_details")}
+            lots = [l for l in lots if l["lot_number"] in saved]
+        return [(f"{l['announce_name'][:90]} ({scorer.money(l['amount'] or 0)})", l["lot_number"]) for l in lots]
     finally:
         con.close()
 
@@ -192,7 +198,7 @@ def run_check(bin_):
             "unknown": "## 🟡 Проверить не удалось"}[r["status"]]]
     for title, found in r["registries"].items():
         if found is None:
-            out.append(f"- {title}: портал не ответил, проверьте вручную")
+            out.append(f"- {title}: портал не ответил серверу. [Открыть поиск по этому БИН]({r['links'][title]})")
         elif found:
             out += [f"- {title}: {md(x['name'])}, запись {md(x['number'])}. [Открыть]({x['url']})" for x in found]
         else:
@@ -232,7 +238,7 @@ with gr.Blocks(title="Tender Agent", delete_cache=(600, 600)) as demo:
                              interactive=False, wrap=True)
         go.click(run_digest, [services, inds, home, work, amin, amax], [stats, table], concurrency_id="llm", concurrency_limit=1)
     with gr.Tab("2. Разбор лота / Lot analysis"):
-        lot = gr.Dropdown(choices=[], label="Лот / Tender")
+        lot = gr.Dropdown(choices=lot_choices(), label="Лот / Tender")
         file = gr.File(label="Техзадание, если есть: PDF, DOCX, TXT до 10 МБ / Tender document", file_types=[".pdf", ".docx", ".txt"], type="filepath")
         go2 = gr.Button("Разобрать / Analyse", variant="primary")
         result = gr.Markdown()
@@ -247,7 +253,6 @@ with gr.Blocks(title="Tender Agent", delete_cache=(600, 600)) as demo:
         log_table = gr.Dataframe(headers=["Время", "Агент", "Лот", "Статус", "Модель", "мс", "Решение", "Заметка"], interactive=False, wrap=True)
         refresh.click(show_trace, None, log_table)
     gr.Markdown("Подсказка, а не юридическое заключение. Заявку подписывает и подаёт компания. Не загружайте документы с персональными данными.")
-    demo.load(lambda: gr.Dropdown(choices=lot_choices()), None, lot)
 
 if __name__ == "__main__":
     port = os.getenv("PORT")      # на Render порт задаёт хостинг, локально сайт виден только на этом компьютере

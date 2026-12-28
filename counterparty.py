@@ -6,6 +6,8 @@ import requests
 
 from details import OLD, clean, polite
 
+PORTAL_DOWN = (requests.ConnectionError, requests.Timeout)
+
 REGISTRIES = {"rnu": "Реестр недобросовестных участников госзакупок",
               "rnu_quasi": "Реестр недобросовестных участников закупок (квазигоссектор)"}
 
@@ -30,15 +32,19 @@ def check(bin_: str, con=None, fetch=polite) -> dict:
     bin_ = re.sub(r"\D", "", bin_ or "")
     if len(bin_) != 12:
         raise ValueError("БИН состоит из 12 цифр")
-    registries = {}
+    registries, down = {}, False
     for key, title in REGISTRIES.items():
+        if down:        # портал недоступен: второй раз не ждём
+            registries[title] = None
+            continue
         try:
             registries[title] = parse(fetch("GET", f"{OLD}/ru/registry/{key}", params={"filter[biin]": bin_}), bin_)
-        except requests.RequestException:
-            registries[title] = None
+        except requests.RequestException as e:
+            registries[title], down = None, isinstance(e, PORTAL_DOWN)
     values = list(registries.values())
     status = "listed" if any(values) else "unknown" if None in values else "clear"
     wins = []
     if con is not None and con.execute("SELECT 1 FROM sqlite_master WHERE name='awards'").fetchone():
         wins = [dict(r) for r in con.execute("SELECT * FROM awards WHERE winner_bin=?", (bin_,))]
-    return {"bin": bin_, "status": status, "registries": registries, "wins": wins}
+    return {"bin": bin_, "status": status, "registries": registries, "wins": wins,
+            "links": {t: f"{OLD}/ru/registry/{k}?filter%5Bbiin%5D={bin_}" for k, t in REGISTRIES.items()}}

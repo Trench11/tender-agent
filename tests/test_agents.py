@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import classifier, counterparty, critic, details, documents, extractor, llm, pipeline, scorer, trace  # noqa: E402
+import requests  # noqa: E402
 from openai import OpenAIError  # noqa: E402
 
 IND = {k: v for k, v in pipeline.load("industries.json").items() if not k.startswith("_")}
@@ -138,6 +139,16 @@ class PortalTests(unittest.TestCase):
     def test_broken_page_is_not_clear(self):
         for page in ("<h1>Технические работы</h1>", self.page("", ""), '<table id="search-result"></table>из 0 записей'):
             self.assertEqual(self.check(page), "unknown")
+
+    def test_portal_down_asks_once_and_is_not_clear(self):
+        calls = []
+
+        def fetch(*a, **k):
+            calls.append(1)
+            raise requests.ConnectTimeout()
+        r = counterparty.check("123456789012", fetch=fetch)
+        self.assertEqual((r["status"], len(calls)), ("unknown", 1))
+        self.assertTrue(all("123456789012" in u for u in r["links"].values()))
 
     def test_bad_bin(self):
         with self.assertRaises(ValueError):
