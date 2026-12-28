@@ -31,6 +31,10 @@ Daily digest: `python collector.py`, then `python pipeline.py --telegram`. Tests
 
 `GEMINI_API_KEY` is enough. With `GROQ_API_KEY` and `OPENROUTER_API_KEY` set, the agents split across vendors (see `ROLE_CHAIN` in `llm.py`) and Gemini stays as the last fallback. The extractor runs on Gemini and the critic on gpt-oss-120b via Groq, so no model checks its own work. Keys live only in `.env` or in the hosting environment variables.
 
+## Telegram bot
+
+Set `TELEGRAM_BOT_TOKEN`. On Render the service registers its own webhook at start; locally run `python bot.py 60` to poll for 60 seconds. The bot asks three questions and sends matching tenders as cards. Answers are kept in memory only.
+
 ## Deploy on Render (free plan)
 
 New Web Service from this repository. Build command `pip install -r requirements.txt`, start command `python app.py`, instance type Free. Add `GEMINI_API_KEY` and `GEMINI_MODELS` as environment variables. A free service sleeps after 15 minutes without visitors and needs about a minute to wake up.

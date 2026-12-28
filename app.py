@@ -1,5 +1,6 @@
 """Веб-сайт. Запуск: python app.py. Внутри те же агенты, что и в pipeline.py; интерфейс в папке static."""
 import hashlib
+import hmac
 import os
 import threading
 import time
@@ -8,11 +9,12 @@ from pathlib import Path
 
 import requests
 import uvicorn
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import bot
 import classifier
 import counterparty
 import critic
@@ -276,7 +278,37 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+def bot_digest(answers):
+    """Ответы из бота превращаем в тот же профиль, что и на сайте. None - вымышленный пример."""
+    if answers is None:
+        return digest(Profile(services=", ".join(DEMO["services"]), industries=DEMO["industries"], home=DEMO["home_regions"],
+                              amount_min=DEMO["amount_min"], amount_max=DEMO["amount_max"]))
+    return digest(Profile(services=answers["services"], industries=[answers["industry"]], home=answers["regions"], amount_max=1e13))
+
+
+telegram = bot.Bot(INDUSTRIES, bot_digest, lambda lot: analyse(lot, None))
+
+
+@app.post("/telegram")
+def telegram_update(update: dict, request: Request, tasks: BackgroundTasks):
+    sent = request.headers.get("x-telegram-bot-api-secret-token", "")
+    if not bot.token() or not hmac.compare_digest(sent.encode(), bot.secret().encode()):
+        raise Fail("forbidden", 403)
+    tasks.add_task(telegram.handle, update)     # отвечаем сразу, чтобы Telegram не повторял запрос
+    return {"ok": True}
+
+
+def start_bot():
+    try:
+        bot.setup(os.environ["RENDER_EXTERNAL_URL"])
+        print("Telegram: бот подключён", flush=True)
+    except RuntimeError as e:
+        print(e, flush=True)
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 if __name__ == "__main__":
+    if bot.token() and os.getenv("RENDER_EXTERNAL_URL"):
+        threading.Thread(target=start_bot, daemon=True).start()
     uvicorn.run(app, host="0.0.0.0" if HOSTED else "127.0.0.1", port=int(os.getenv("PORT") or 7860), log_level="warning")
