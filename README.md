@@ -29,7 +29,7 @@ Daily digest: `python collector.py`, then `python pipeline.py --telegram`. Tests
 
 ## Settings
 
-`GEMINI_API_KEY` is enough. With `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `MISTRAL_API_KEY` set, the agents split across vendors (see `ROLE_CHAIN` in `llm.py`) and Gemini stays as the last fallback. The extractor runs on Gemini and the critic on gpt-oss-120b via Groq, so no model checks its own work. Keys live only in `.env` or in the hosting environment variables.
+`GEMINI_API_KEY` is enough. With `GROQ_API_KEY` and `OPENROUTER_API_KEY` set, the agents split across vendors (see `ROLE_CHAIN` in `llm.py`) and Gemini stays as the last fallback. The extractor runs on Gemini and the critic on gpt-oss-120b via Groq, so no model checks its own work. Keys live only in `.env` or in the hosting environment variables.
 
 ## Deploy on Render (free plan)
 

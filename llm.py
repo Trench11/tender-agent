@@ -28,7 +28,7 @@ PROVIDERS = {
 ROLE_CHAIN = {"classifier": [("groq", "openai/gpt-oss-20b"), ("groq", "openai/gpt-oss-120b")],
               "extractor": [],
               "critic": [("groq", "openai/gpt-oss-120b"), ("openrouter", "nvidia/nemotron-3.5-super-vl:free")],
-              "scorer": [("mistral", "mistral-small-latest")]}
+              "scorer": []}       # у Mistral бесплатный тариф не включает API (ошибка 402), включить можно через SCORER_PROVIDER=mistral
 TIMEOUT = 20
 COOLDOWN = 120      # столько секунд не трогаем модель после сбоя
 _down: dict[tuple[str, str], float] = {}
