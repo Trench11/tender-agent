@@ -43,6 +43,10 @@ textarea { resize: vertical; display: block; }
 .chips button { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 14px; min-height: 36px; }
 .chips button:hover { border-color: var(--field); }
 .chips button::after { content: "×"; margin-left: 8px; color: var(--muted); }
+#companies { flex-direction: column; margin: 12px 0; }
+#companies button { text-align: left; min-height: 44px; }
+#companies button::after { content: none; }
+button.text { background: none; border: 0; padding: 4px 0; min-height: 32px; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }
 .chips select { width: auto; max-width: 100%; min-height: 36px; padding: 4px 8px; font-size: 14px; border-style: dashed; background: none; }
 .primary { background: var(--ink); color: #fff; border: 0; border-radius: var(--r); min-height: 48px; padding: 0 22px; font-weight: 500; transition: transform .16s var(--out), background .16s; }
 .primary:hover { background: #2c3a35; }

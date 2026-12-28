@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 import app  # noqa: E402
 import db  # noqa: E402
 import llm  # noqa: E402
+import counterparty
 
 
 class SiteTests(unittest.TestCase):
@@ -44,6 +45,15 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(self.c.post("/api/analyse", data={"lot": ""}).json(), {"error": "nothing"})
         self.assertEqual(self.c.post("/api/analyse", files={"file": ("a.exe", b"x")}).json(), {"error": "file_bad"})
         self.assertEqual(self.c.post("/api/check", json={"bin": "12"}).json(), {"error": "bin"})
+
+    def test_company_found_by_name_without_people(self):
+        row = lambda *c: "<tr>" + "".join(f"<td>{x}</td>" for x in c) + "</tr>"
+        page = '<table id="search-result">' + row("1", "Филиал ТОО Ромашка в Астане", "111111111111", "", "") + row("2", "ТОО Ромашка", "222222222222", "", "") \
+            + row("3", "ИП Ромашка", "", "333333333333", "") + "</table>"
+        real = counterparty.find
+        with patch("app.counterparty.find", lambda name: real(name, lambda *a, **k: page)):
+            r = self.c.post("/api/company", json={"name": "Ромашка"}).json()
+        self.assertEqual([x["bin"] for x in r], ["222222222222", "111111111111"])
 
     def test_portal_down_is_unknown(self):
         with patch("requests.request", side_effect=requests.ConnectTimeout()), patch("details.time.sleep"):

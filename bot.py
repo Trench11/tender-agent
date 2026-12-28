@@ -101,10 +101,14 @@ def listing(items, start, note="") -> str:
     return "\n".join(out)
 
 
+CHECKED = {"clear": "✅ Заказчика нет в реестрах недобросовестных", "listed": "⚠️ Заказчик есть в реестре недобросовестных"}
+
+
 def card(n, x) -> str:
     out = [f"<b>{n}. {escape(x['name'])}</b>", "", f"💰 {tenge(x['amount'])}",
            f"⏳ до {when(x['deadline'])}{left(x['deadline'])}" if x["deadline"] else "⏳ срок смотрите на портале",
            f"📍 {escape(x['region'] or 'регион не указан')}", f"🏢 {escape(org(x['customer']))}", f"📄 {escape(x['method'] or 'способ не указан')}",
+           *([CHECKED[x["customer_check"]["status"]]] if x.get("customer_check") else []),
            "", f"<b>Совпадение с вашей компанией:</b> {x['score']} из 100"]
     if x.get("security"):
         out.append(f"<b>Если попросят обеспечение договора:</b> от {tenge(x['security']['min'])} до {tenge(x['security']['max'])}")

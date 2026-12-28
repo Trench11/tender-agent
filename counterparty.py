@@ -11,6 +11,30 @@ REGISTRIES = {"rnu": "Реестр недобросовестных участн
               "rnu_quasi": "Реестр недобросовестных участников закупок (квазигоссектор)"}
 
 
+SCHEMA = "CREATE TABLE IF NOT EXISTS customer_checks (bin TEXT PRIMARY KEY, status TEXT, at TEXT)"
+
+
+def saved(con) -> dict:
+    """Проверки заказчиков, сделанные заранее: портал не всегда отвечает серверу сайта."""
+    con.execute(SCHEMA)
+    return {r["bin"]: {"status": r["status"], "at": r["at"]} for r in con.execute("SELECT * FROM customer_checks")}
+
+
+def find(name: str, fetch=polite) -> list:
+    """Компании по названию из реестра участников портала. Строки без БИН (физлица и ИП с ИИН) пропускаем."""
+    page = fetch("GET", f"{OLD}/ru/registry/supplierreg", params={"filter[name]": name})
+    table = re.search(r'<table[^>]*id="search-result".*?</table>', page, re.S)
+    if not table:
+        raise ValueError("страница портала не похожа на результат поиска")
+    out = {}
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table[0], re.S):
+        cells = [clean(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+        if len(cells) >= 4 and re.fullmatch(r"\d{12}", cells[2]) and not cells[3]:
+            out.setdefault(cells[2], cells[1])
+    # короткие названия вперёд: обычно это сама компания, а длинные - её филиалы
+    return [{"bin": b, "name": n} for b, n in sorted(out.items(), key=lambda x: len(x[1]))][:8]
+
+
 def parse(page: str, bin_: str):
     """Список записей. None, если страница не похожа на результат поиска: это НЕ значит «чисто»."""
     table = re.search(r'<table id="search-result".*?</table>', page, re.S)

@@ -1,5 +1,6 @@
 """Веб-сайт. Запуск: python app.py. Внутри те же агенты, что и в pipeline.py; интерфейс в папке static."""
 import hashlib
+import json
 import hmac
 import os
 import threading
@@ -170,7 +171,7 @@ def digest(profile: Profile):
             done, _ = pipeline.run_agent(con, run_id, "scorer", f"{scorer.VERSION}:{company['id']}", fit, scorer.BATCH,
                                          paid(lambda b: scorer.judge(b, company)),
                                          lambda l, d: scorer.score(l, cls[l["lot_number"]], d, company, INDUSTRIES), stop, 1)
-            cards, items = saved_cards(con), []
+            cards, items, checks = saved_cards(con), [], counterparty.saved(con)
             for l in fit:
                 s, deadline = done.get(l["lot_number"]), None
                 if not s:
@@ -181,7 +182,7 @@ def digest(profile: Profile):
                               "method": l["method"], "url": l["url"], "deadline": deadline, "score": s["score"],
                               "verdict": VERDICT[s["verdict"]], "region": s["region"], "reason": s["reason"],
                               "work_fit": s["work_fit"], "blockers": s["blockers"], "security": s["security"], "missing": s["missing"], "risks": s["risks"],
-                              "can_analyse": not HOSTED or l["lot_number"] in cards})
+                              "can_analyse": not HOSTED or l["lot_number"] in cards, **customer(con, l["lot_number"], checks)})
             items.sort(key=lambda x: -x["score"])
             return {"collected": max((l["last_seen"] for l in lots), default="")[:10], "seen": len(lots), "fit": len(fit),
                     "left": len(lots) - len(cls) + len(fit) - len(done), "items": items}
@@ -214,6 +215,7 @@ def analyse(lot: str = Form(""), file: UploadFile | None = File(None)):
                     d = details.get(con, row)
                     parts.insert(0, details.as_text(d["card"]))
                     info["deadline"] = d["deadline"]
+                    info.update(customer=row["customer"], **customer(con, lot, counterparty.saved(con)))
                 except (requests.RequestException, ValueError):
                     if not file:
                         raise Fail("portal", 502)
@@ -236,6 +238,26 @@ def analyse(lot: str = Form(""), file: UploadFile | None = File(None)):
                     "absent": [k for k in ("licence", "experience", "staff", "penalty", "security") if k not in found]}
         finally:
             con.close()
+
+
+class Name(BaseModel):
+    name: str = Field(min_length=3, max_length=120)
+
+
+@app.post("/api/company")
+def company_by_name(body: Name):
+    with turn(_portal):
+        try:
+            return counterparty.find(body.name.strip())
+        except (requests.RequestException, ValueError):
+            raise Fail("find", 502)
+
+
+def customer(con, lot_number, checks) -> dict:
+    """БИН заказчика из карточки лота и готовая проверка. Вводить БИН руками не нужно."""
+    row = con.execute("SELECT card FROM lot_details WHERE lot_number=?", (lot_number,)).fetchone()
+    b = json.loads(row["card"]).get("БИН заказчика", "") if row else ""
+    return {"customer_bin": b, "customer_check": checks.get(b)}
 
 
 class Bin(BaseModel):

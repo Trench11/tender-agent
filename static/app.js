@@ -21,8 +21,8 @@ const T = {
     cut: "Документ длинный, разобрано начало.", card_off: "Карточка с портала недоступна, разобран только файл.", until: "Приём заявок до",
     k_licence: "Лицензия или допуск", k_experience: "Опыт", k_staff: "Персонал", k_equipment: "Оборудование", k_term: "Срок", k_place: "Место",
     k_payment: "Оплата и аванс", k_security: "Обеспечение", k_penalty: "Штраф", k_document: "Документ", k_scope: "Объём работ", k_other: "Прочее",
-    h_check: "Надёжна ли эта компания", lead_check: "Введите БИН. Проверим, нет ли компании в реестрах недобросовестных участников закупок.",
-    bin: "БИН, 12 цифр", check: "Проверить", checking: "Проверяем реестры. Это может занять до 20 секунд.",
+    h_check: "Надёжна ли эта компания", lead_check: "Напишите название, БИН найдём сами. Проверим, нет ли компании в реестрах недобросовестных участников закупок.",
+    bin: "Название компании или БИН", pick: "Выберите компанию:", not_found: "Компания не найдена. Попробуйте часть названия или БИН. ИП по названию не ищем.", finding: "Ищем компанию на портале.", customer: "Заказчик", bin_is: b => `БИН ${b}`, cc_clear: d => `Нет в реестрах недобросовестных, проверено ${d}.`, cc_listed: d => `Есть в реестре недобросовестных, проверено ${d}.`, cc_go: "Проверить сейчас", check: "Проверить", checking: "Проверяем реестры. Это может занять до 20 секунд.",
     s_listed: "Есть в реестре", s_clear: "В реестрах не найдена", s_unknown: "Автоматически проверить не удалось",
     r_none: "записей нет", r_fail: "портал не ответил нашему серверу", r_open: "Проверить на портале", r_rec: "запись",
     wins: (n, s) => `Побед в нашей выборке: ${n}, на ${s}.`, check_note: d => `Проверено ${d}. Руководителя и учредителей проверяйте отдельно.`,
@@ -34,7 +34,7 @@ const T = {
     e_busy: "Сейчас много запросов. Повторите через минуту.", e_nothing: "Выберите лот или приложите файл.", e_file_big: "Файл больше 10 МБ.",
     e_file_bad: "Не удалось прочитать файл. Нужен PDF, DOCX или TXT с текстом, не скан.", e_no_lot: "Лот не найден. Обновите страницу.",
     e_portal: "Портал не отдал карточку лота. Выберите другой лот или приложите техзадание.", e_models: "Модели перегружены. Повторите через минуту.",
-    e_bin: "В БИН должно быть 12 цифр.", e_net: "Нет связи с сервером. Повторите через минуту.",
+    e_bin: "В БИН должно быть 12 цифр.", e_find: "Портал не ответил. Повторите или введите БИН.", e_short: "Напишите хотя бы 3 буквы названия или БИН.", e_net: "Нет связи с сервером. Повторите через минуту.",
   },
   en: {
     tab_digest: "Find tenders", tab_lot: "Review a tender", tab_check: "Check a company", tab_trace: "How the AI decided",
@@ -58,8 +58,8 @@ const T = {
     cut: "The document is long, only the beginning was read.", card_off: "The portal card is unavailable, only the file was read.", until: "Bids accepted until",
     k_licence: "Licence or permit", k_experience: "Experience", k_staff: "Staff", k_equipment: "Equipment", k_term: "Term", k_place: "Place",
     k_payment: "Payment and advance", k_security: "Security deposit", k_penalty: "Penalty", k_document: "Document", k_scope: "Scope", k_other: "Other",
-    h_check: "Is this company safe to work with", lead_check: "We look it up in two registers of unfair procurement participants.",
-    bin: "Company BIN, 12 digits", check: "Check", checking: "Asking the registers.",
+    h_check: "Is this company safe to work with", lead_check: "Type a name, we find the BIN. Then we look the company up in two registers of unfair procurement participants.",
+    bin: "Company name or BIN", pick: "Choose the company:", not_found: "No company found. Try part of the name or the BIN.", finding: "Looking for the company on the portal.", customer: "Buyer", bin_is: b => `BIN ${b}`, cc_clear: d => `Not in the registers of unfair participants, checked ${d}.`, cc_listed: d => `Listed in a register of unfair participants, checked ${d}.`, cc_go: "Check now", check: "Check", checking: "Asking the registers.",
     s_listed: "Listed in a register", s_clear: "Not found in the registers", s_unknown: "Could not check automatically",
     r_none: "no records", r_fail: "the portal did not answer our server", r_open: "Check on the portal", r_rec: "record",
     wins: (n, s) => `Wins in our sample: ${n}, worth ${s}.`, check_note: d => `Checked ${d}. Check the director and founders separately.`,
@@ -71,7 +71,7 @@ const T = {
     e_busy: "Too many requests now. Try again in a minute.", e_nothing: "Choose a tender or attach a file.", e_file_big: "The file is over 10 MB.",
     e_file_bad: "Could not read the file. Use a PDF, DOCX or TXT with text, not a scan.", e_no_lot: "Tender not found. Reload the page.",
     e_portal: "The portal did not return this tender. Choose another or attach the specification.", e_models: "The models are overloaded. Try again in a minute.",
-    e_bin: "A BIN has 12 digits.", e_net: "No connection to the server. Try again in a minute.",
+    e_bin: "A BIN has 12 digits.", e_find: "The portal did not answer. Try again or type the BIN.", e_short: "Type at least 3 letters of the name, or the BIN.", e_net: "No connection to the server. Try again in a minute.",
   },
 };
 const INDUSTRY_EN = { low_current: "Alarm and video systems", water: "Water and sewerage", gas: "Gas supply", hvac: "Heating and ventilation", electrical: "Electrical work" };
@@ -174,6 +174,16 @@ function due(x) {
 
 const list = (title, items) => items.length ? el("div", {}, el("h3", {}, title), el("ul", {}, ...items.map(i => el("li", {}, i)))) : null;
 
+/** Заказчик лота: БИН берём из карточки, результат проверки готов заранее. */
+function customer(x) {
+  if (!x.customer) return null;
+  const go = el("button", { type: "button", className: "text" }, t("cc_go"));
+  go.onclick = () => { openTab("check"); scrollTo(0, 0); $("#check").bin.value = x.customer_bin; runCheck(x.customer_bin, x.customer); };
+  const c = x.customer_check;
+  return el("div", {}, el("h3", {}, t("customer")), el("p", {}, x.customer + (x.customer_bin ? ", " + t("bin_is")(x.customer_bin) : "")),
+    el("p", { className: "meta" }, c ? t("cc_" + c.status)(day(almaty(c.at.replace("T", " ")))) + " " : "", x.customer_bin ? go : null));
+}
+
 function lotRow(x) {
   const id = "m-" + x.id, open = opened.has(x.id);
   const row = el("button", { type: "button", className: "row", ariaExpanded: String(open), "aria-controls": id },
@@ -184,7 +194,7 @@ function lotRow(x) {
   review.onclick = () => { $("#analyse").lot.value = x.id; openTab("lot"); scrollTo(0, 0); $("#analyse").requestSubmit(); };
   const li = el("li", { className: `lot ${x.verdict}${open ? " open" : ""}` }, row, el("div", { className: "more", id }, el("div", {},
     el("div", { className: "body" },
-      el("div", {}, el("h3", {}, t("why")), el("p", {}, x.blockers.join(". ") || x.reason), el("p", { className: "meta" }, `${x.customer}. ${x.method || ""}`)),
+      el("div", {}, el("h3", {}, t("why")), el("p", {}, x.blockers.join(". ") || x.reason), el("p", { className: "meta" }, x.method || "")), customer(x),
       list(t("missing"), x.missing), list(t("risks"), x.risks),
       el("div", { className: "acts" }, x.can_analyse ? review : null, link(x.url, t("portal")))))));
   li.dataset.id = x.id;
@@ -264,6 +274,7 @@ function drawReview() {
   $("#lot-out").replaceChildren(...[
     el("div", {}, el("p", { className: "summary" }, r.summary), r.lot ? el("p", { className: "meta" },
       r.lot.deadline ? `${t("until")} ${moment(almaty(r.lot.deadline))}. ` : "", link(r.lot.url, t("portal"))) : null),
+    r.lot ? customer(r.lot) : null,
     warn.length ? el("p", { className: "msg err" }, warn.join(" ")) : null,
     facts.length ? el("div", { className: "facts" }, ...facts) : null,
     list(t("manual"), r.manual.map(f => f.text)),
@@ -272,16 +283,29 @@ function drawReview() {
 }
 
 $("#check").onsubmit = e => {
-  e.preventDefault(); const f = e.target;
-  submit(f, "#check-msg", t("checking"), async () => {
-    checked = null; $("#check-out").replaceChildren();
-    if (f.bin.value.replace(/\D/g, "").length !== 12) throw new Error(t("e_bin"));
-    checked = await api("check", post({ bin: f.bin.value })); say("#check-msg"); drawCheck();
+  e.preventDefault(); const q = e.target.bin.value.trim(), digits = q.replace(/\D/g, "");
+  if (/^[\d\s-]+$/.test(q)) return digits.length === 12 ? runCheck(digits) : say("#check-msg", t("e_bin"), true);
+  if (q.length < 3) return say("#check-msg", t("e_short"), true);
+  submit(e.target, "#check-msg", t("finding"), async () => {
+    checked = null; $("#check-out").replaceChildren(); $("#companies").replaceChildren();
+    const found = await api("company", post({ name: q }));
+    say("#check-msg", t(found.length ? "pick" : "not_found"));
+    $("#companies").replaceChildren(...found.map(c => {
+      const b = el("button", { type: "button" }, `${c.name}, ${t("bin_is")(c.bin)}`);
+      b.onclick = () => runCheck(c.bin, c.name);
+      return b;
+    }));
   });
 };
+function runCheck(bin, name = "") {
+  return submit($("#check"), "#check-msg", t("checking"), async () => {
+    checked = null; $("#check-out").replaceChildren(); $("#companies").replaceChildren();
+    checked = { ...await api("check", post({ bin })), name, bin }; say("#check-msg"); drawCheck();
+  });
+}
 function drawCheck() {
   const c = checked;
-  $("#check-out").replaceChildren(el("div", { className: "in" }, el("p", { className: "state " + c.status }, t("s_" + c.status))),
+  $("#check-out").replaceChildren(el("div", { className: "in" }, el("p", {}, (c.name ? c.name + ", " : "") + t("bin_is")(c.bin)), el("p", { className: "state " + c.status }, t("s_" + c.status))),
     el("ul", {}, ...c.registries.map(r => el("li", {}, r.title + ": ",
       ...(r.found === null ? [t("r_fail") + ". "] : r.found.length ? r.found.map(x => `${x.name}, ${t("r_rec")} ${x.number}. `) : [t("r_none") + ". "]), link(r.link, t("r_open"))))),
     el("p", { className: "note" }, (c.wins.n ? t("wins")(c.wins.n, money(c.wins.total)) + " " : "") + t("check_note")(moment(new Date(c.at)))));
