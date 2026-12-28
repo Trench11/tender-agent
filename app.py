@@ -28,6 +28,7 @@ import pipeline
 import registry
 import scorer
 import snapshot
+import store
 import trace
 
 HOSTED = bool(os.getenv("PORT"))                     # на хостинге порт задаёт сам хостинг
@@ -317,7 +318,92 @@ def bot_digest(answers):
     return digest(Profile(services=answers["services"], industries=[answers["industry"]], home=answers["regions"], amount_max=1e13))
 
 
-telegram = bot.Bot(INDUSTRIES, bot_digest, lambda lot: analyse(lot, None))
+def remember(chat, lot, status="watch"):
+    """Лот в «Мои лоты». Новый копируем из набора, у сохранённого меняем статус, пустой статус убирает."""
+    if store.set_status(chat, lot, status) or not status:
+        return
+    con = connect()
+    try:
+        r = con.execute("SELECT * FROM lots WHERE lot_number=?", (lot,)).fetchone()
+        if not r:
+            raise Fail("no_lot", 404)
+        d = con.execute("SELECT deadline FROM lot_details WHERE lot_number=?", (lot,)).fetchone()
+    finally:
+        con.close()
+    store.save_lot(chat, lot, status, {"name": r["announce_name"], "customer": r["customer"], "amount": r["amount"],
+                                       "url": r["url"], "deadline": d["deadline"] if d else None})
+
+
+telegram = bot.Bot(INDUSTRIES, bot_digest, lambda lot: analyse(lot, None), store=store, remember=remember)
+
+
+def user(request: Request):
+    chat = store.who(request.cookies.get("session"))
+    if not chat:
+        raise Fail("signin", 401)
+    return chat
+
+
+def cookie(r, name, value, age):
+    r.set_cookie(name, value, max_age=age, httponly=True, secure=HOSTED, samesite="lax")
+
+
+@app.post("/api/login")
+def login():
+    """Вход без пароля: код подтверждают в нашем Telegram-боте."""
+    if not bot.token():
+        raise Fail("login_off", 503)
+    try:
+        code, browser, number = store.login_start()
+    except RuntimeError:
+        raise Fail("busy", 429)
+    r = JSONResponse({"link": f"https://t.me/{bot.NAME}?start=in_{code}", "number": number})
+    cookie(r, "login", browser, store.LOGIN_SECONDS)
+    return r
+
+
+@app.post("/api/login/check")
+def login_check(request: Request):
+    token = store.login_finish(request.cookies.get("login"))
+    r = JSONResponse({"ok": bool(token)})
+    if token:
+        cookie(r, "session", token, store.SESSION_SECONDS)
+        r.delete_cookie("login")
+    return r
+
+
+@app.post("/api/logout")
+def logout(request: Request):
+    store.logout(request.cookies.get("session"))
+    r = JSONResponse({"ok": True})
+    r.delete_cookie("session")
+    return r
+
+
+@app.get("/api/me")
+def me(request: Request):
+    chat = store.who(request.cookies.get("session"))
+    return {"signed": bool(chat), "profile": store.profile(chat) if chat else None, "lots": store.lots(chat) if chat else []}
+
+
+class MyLot(BaseModel):
+    lot: str = Field(max_length=60)
+    status: str = Field(pattern="^(watch|apply|won|lost|declined|)$")
+
+
+@app.post("/api/my")
+def my_lot(body: MyLot, request: Request):
+    chat = user(request)
+    remember(chat, body.lot, body.status)
+    return {"lots": store.lots(chat)}
+
+
+@app.post("/api/profile")
+def my_profile(p: Profile, request: Request):
+    chat = user(request)
+    make_company(p)         # та же проверка полей, что и перед подбором
+    store.save_profile(chat, p.model_dump(include={"services", "industries", "home", "amount_min", "amount_max"}))
+    return {"ok": True}
 
 
 @app.post("/telegram")

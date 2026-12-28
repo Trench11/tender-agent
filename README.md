@@ -33,7 +33,11 @@ Daily digest: `python collector.py`, then `python pipeline.py --telegram`. Tests
 
 ## Telegram bot
 
-Set `TELEGRAM_BOT_TOKEN`. On Render the service registers its own webhook at start; locally run `python bot.py 60` to poll for 60 seconds. The bot asks three questions and sends matching tenders as cards. Answers are kept in memory only.
+Set `TELEGRAM_BOT_TOKEN`. On Render the service registers its own webhook at start; locally run `python bot.py 60` to poll for 60 seconds. The bot asks three questions and sends matching tenders as cards. The bot remembers the profile and saved tenders; `/delete` erases them.
+
+## Accounts and storage
+
+Sign-in has no password: the site shows a number, the user confirms it in the Telegram bot, and only the browser that started the sign-in gets the session. `store.py` keeps the chat id, the company profile and saved tenders with their outcome; codes and sessions are stored as hashes. Set `DATABASE_URL` to use PostgreSQL; without it a local SQLite file is used, which a free host erases on restart. The demo works without signing in.
 
 ## Deploy on Render (free plan)
 

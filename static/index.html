@@ -18,6 +18,7 @@
     <button role="tab" id="t-digest" aria-controls="p-digest" data-t="tab_digest"></button>
     <button role="tab" id="t-lot" aria-controls="p-lot" data-t="tab_lot"></button>
     <button role="tab" id="t-check" aria-controls="p-check" data-t="tab_check"></button>
+    <button role="tab" id="t-my" aria-controls="p-my" data-t="tab_my"></button>
   </div>
 </header>
 
@@ -77,6 +78,15 @@
     <p id="check-msg" class="msg" role="status"></p>
     <div id="companies" class="chips"></div>
     <div id="check-out" class="out"></div>
+  </section>
+
+  <section id="p-my" role="tabpanel" aria-labelledby="t-my" class="narrow" hidden>
+    <h1 data-t="tab_my"></h1>
+    <p class="lead" data-t="lead_my"></p>
+    <div id="signin" class="box" hidden></div>
+    <p id="my-msg" class="msg" role="status"></p>
+    <ul id="mine" class="lots"></ul>
+    <button id="logout" class="quiet" type="button" data-t="logout" hidden></button>
   </section>
 
   <section id="p-trace" class="narrow" hidden>

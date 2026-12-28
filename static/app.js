@@ -1,6 +1,8 @@
 const T = {
   ru: {
-    tab_digest: "Найти лоты", tab_lot: "Разобрать лот", tab_check: "Проверить компанию", tab_trace: "Как ИИ принимал решения",
+    tab_digest: "Найти лоты", tab_lot: "Разобрать лот", tab_check: "Проверить компанию", tab_my: "Мои лоты", lead_my: "Лоты, которые вы сохранили на сайте или в боте, и чем они закончились.",
+    signin: "Войти через Telegram", signin_why: "Пароль не нужен. Мы запомним профиль и лоты, имя и телефон не храним.", signin_num: n => `Откройте бота, нажмите «Запустить» и подтвердите, что видите число ${n}. Эта страница войдёт сама.`, open_bot: "Открыть бота", logout: "Выйти", mine_none: "Пока пусто. Откройте лот и нажмите «Сохранить».", save: "Сохранить", saved_ok: "Сохранено", remove: "Убрать из списка", st: "Статус",
+    st_watch: "Смотрю", st_apply: "Подаём заявку", st_won: "Выиграли", st_lost: "Проиграли", st_declined: "Отказались", e_signin: "Сначала войдите: вкладка «Мои лоты».", e_login_off: "Вход сейчас недоступен.", login_old: "Время вышло. Нажмите «Войти» ещё раз.", tab_trace: "Как ИИ принимал решения",
     profile: "Ваша компания", profile_hint: "Здесь пример. Замените его своими данными.",
     services: "Чем занимаетесь", industries: "Отрасль", home: "Где работаете",
     add: "Добавить регион", amount_min: "Сумма от, ₸", amount_max: "Сумма до, ₸", find: "Подобрать лоты",
@@ -37,7 +39,9 @@ const T = {
     e_bin: "В БИН должно быть 12 цифр.", e_find: "Портал не ответил. Повторите или введите БИН.", e_short: "Напишите хотя бы 3 буквы названия или БИН.", e_net: "Нет связи с сервером. Повторите через минуту.",
   },
   en: {
-    tab_digest: "Find tenders", tab_lot: "Review a tender", tab_check: "Check a company", tab_trace: "How the AI decided",
+    tab_digest: "Find tenders", tab_lot: "Review a tender", tab_check: "Check a company", tab_my: "My tenders", lead_my: "Tenders you saved on the site or in the bot, and how they ended.",
+    signin: "Sign in with Telegram", signin_why: "No password. We keep your profile and tenders, not your name or phone.", signin_num: n => `Open the bot, press Start and confirm that you see the number ${n}. This page will sign in by itself.`, open_bot: "Open the bot", logout: "Sign out", mine_none: "Nothing here yet. Open a tender and press Save.", save: "Save", saved_ok: "Saved", remove: "Remove from the list", st: "Status",
+    st_watch: "Watching", st_apply: "Bidding", st_won: "Won", st_lost: "Lost", st_declined: "Declined", e_signin: "Sign in first: the My tenders tab.", e_login_off: "Sign-in is not available now.", login_old: "Time is up. Press Sign in again.", tab_trace: "How the AI decided",
     profile: "Your company", profile_hint: "A fictional example is filled in. Replace it with your own details.",
     services: "What you do, separated by commas", industries: "Industry", home: "Regions you work in",
     add: "Add a region", amount_min: "Amount from, ₸", amount_max: "Amount to, ₸", find: "Find tenders",
@@ -79,7 +83,7 @@ const $ = s => document.querySelector(s);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ru";     // английский только по ссылке ?lang=en
 const t = k => T[lang][k] ?? k;
-let meta, digest, review, checked, sortBy = "score", showSkip = false;
+let me = { signed: false, lots: [] }, polling, meta, digest, review, checked, sortBy = "score", showSkip = false;
 let regions = [];
 const opened = new Set();
 
@@ -121,7 +125,7 @@ function movePill() {
   p.style.width = a.offsetWidth + "px"; p.style.transform = `translateX(${a.offsetLeft}px)`;
 }
 function openTab(id, focus) {
-  if (!["digest", "lot", "check", "trace"].includes(id)) id = "digest";
+  if (!["digest", "lot", "check", "my", "trace"].includes(id)) id = "digest";
   $("#p-trace").hidden = id !== "trace";
   for (const b of tabs) {
     const on = b.id === "t-" + id;
@@ -174,6 +178,57 @@ function due(x) {
 
 const list = (title, items) => items.length ? el("div", {}, el("h3", {}, title), el("ul", {}, ...items.map(i => el("li", {}, i)))) : null;
 
+const isMine = id => me.lots.some(l => l.id === id);
+function saveButton(id) {
+  const b = el("button", { type: "button", className: "text" }, t(isMine(id) ? "saved_ok" : "save"));
+  b.onclick = async () => {
+    if (!me.signed) { openTab("my"); scrollTo(0, 0); return; }
+    if (!isMine(id)) await setStatus(id, "watch");
+    b.textContent = t(isMine(id) ? "saved_ok" : "save");
+  };
+  return b;
+}
+async function setStatus(lot, status) {
+  try { me.lots = (await api("my", post({ lot, status }))).lots; say("#my-msg"); } catch (e) { say("#my-msg", e.message, true); }
+  drawMine();
+}
+function drawMine() {
+  $("#signin").hidden = me.signed; $("#logout").hidden = !me.signed;
+  if (!me.signed && !polling) {
+    const b = el("button", { type: "button", className: "primary" }, t("signin")); b.onclick = signIn;
+    $("#signin").replaceChildren(el("p", {}, t("signin_why")), b);
+  }
+  $("#mine").replaceChildren(...me.lots.map(x => {
+    const s = el("select", { ariaLabel: t("st") }, ...["watch", "apply", "won", "lost", "declined"].map(k => el("option", { value: k }, t("st_" + k))), el("option", { value: "" }, t("remove")));
+    s.value = x.status; s.onchange = () => setStatus(x.id, s.value);
+    return el("li", { className: "lot mine" }, el("div", {}, el("span", { className: "name" }, x.name), el("span", { className: "meta" }, `${money(x.amount)}. `, due(x)), link(x.url, t("portal"))), s);
+  }));
+  if (me.signed && !me.lots.length) say("#my-msg", t("mine_none"));
+}
+async function signIn() {
+  try {
+    const { link: href, number } = await api("login", { method: "POST" });
+    $("#signin").replaceChildren(el("p", {}, t("signin_num")(number)), el("a", { className: "primary", href, target: "_blank", rel: "noopener noreferrer" }, t("open_bot")));
+    clearInterval(polling); const stop = Date.now() + 6e5;
+    polling = setInterval(async () => {
+      if (Date.now() > stop) { clearInterval(polling); polling = 0; drawMine(); return say("#my-msg", t("login_old"), true); }
+      try { if (!(await api("login/check", { method: "POST" })).ok) return; } catch { return; }
+      clearInterval(polling); polling = 0; say("#my-msg"); await loadMe();
+    }, 3000);
+  } catch (e) { say("#my-msg", e.message, true); }
+}
+$("#logout").onclick = async () => { try { await api("logout", { method: "POST" }); } finally { me = { signed: false, lots: [] }; say("#my-msg"); drawMine(); } };
+/** Кто вошёл. Профиль с прошлого раза, в том числе из бота, подставляем в форму. */
+async function loadMe() {
+  try { me = await api("me"); } catch { return; }
+  drawMine();
+  const p = me.profile, f = $("#profile"); if (!p) return;
+  f.services.value = p.services; regions = [...p.home];
+  for (const i of document.querySelectorAll("#industries input")) i.checked = p.industries.includes(i.value);
+  for (const n of ["amount_min", "amount_max"]) f[n].value = p[n] && p[n] < 1e12 ? new Intl.NumberFormat("ru-RU").format(p[n]) : "";
+  drawRegions();
+}
+
 /** Заказчик лота: БИН берём из карточки, результат проверки готов заранее. */
 function customer(x) {
   if (!x.customer) return null;
@@ -196,7 +251,7 @@ function lotRow(x) {
     el("div", { className: "body" },
       el("div", {}, el("h3", {}, t("why")), el("p", {}, x.blockers.join(". ") || x.reason), el("p", { className: "meta" }, x.method || "")), customer(x),
       list(t("missing"), x.missing), list(t("risks"), x.risks),
-      el("div", { className: "acts" }, x.can_analyse ? review : null, link(x.url, t("portal")))))));
+      el("div", { className: "acts" }, x.can_analyse ? review : null, saveButton(x.id), link(x.url, t("portal")))))));
   li.dataset.id = x.id;
   row.onclick = () => {
     const on = li.classList.toggle("open"); row.ariaExpanded = String(on); on ? opened.add(x.id) : opened.delete(x.id);
@@ -235,8 +290,10 @@ $("#profile").onsubmit = e => {
   submit(f, "#digest-msg", t("working"), async () => {
     if (!digest) $("#lots").replaceChildren(...[1, 2, 3, 4].map(() => el("li", { className: "wait" }, el("i"), el("i"))));
     try {
-      digest = await api("digest", post({ services: f.services.value, industries: [...f.querySelectorAll("#industries input:checked")].map(i => i.value),
-        home: regions, amount_min: num(f.amount_min.value), amount_max: num(f.amount_max.value) || 1e12 }));
+      const profile = { services: f.services.value, industries: [...f.querySelectorAll("#industries input:checked")].map(i => i.value),
+        home: regions, amount_min: num(f.amount_min.value), amount_max: num(f.amount_max.value) || 1e12 };
+      digest = await api("digest", post(profile));
+      if (me.signed) api("profile", post(profile)).catch(() => {});
     } catch (err) { if (!digest) $("#lots").replaceChildren(); throw err; }
     drawFound(); drawLots();
     if (again && matchMedia("(max-width: 900px)").matches) $("#found").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
@@ -336,5 +393,5 @@ try {
   const f = $("#profile"), d = meta.demo;
   f.services.value = d.services; regions = [...d.home];
   for (const n of ["amount_min", "amount_max"]) f[n].value = new Intl.NumberFormat("ru-RU").format(d[n]);
-  drawForms(); f.requestSubmit();
+  drawForms(); await loadMe(); f.requestSubmit();
 } catch (e) { say("#digest-msg", e.message, true); }

@@ -1,6 +1,6 @@
 """Telegram-бот: три вопроса, затем карточки лотов. Внутри те же агенты, что и на сайте.
 На хостинге работает через webhook, локально: python bot.py (опрос, 60 секунд).
-Ответы пользователя держим только в памяти: после перезапуска сервера бот спросит заново."""
+Ответы и сохранённые лоты лежат в store.py, списки последней подборки - в памяти."""
 import hashlib
 import os
 import re
@@ -19,10 +19,12 @@ import scorer
 ALMATY = timezone(timedelta(hours=5))
 MONTHS = "января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split()
 PAGE = 5
+NAME = os.getenv("TELEGRAM_BOT_NAME", "tender_agent_kz_bot")
+STATUS = {"watch": "Смотрю", "apply": "Подаём заявку", "won": "Выиграли", "lost": "Проиграли", "declined": "Отказались"}
 ANY = "Весь Казахстан"
 HELLO = ("<b>Здравствуйте!</b>\nПодберу госзакупки под вашу компанию.\n\n"
-         "Нужно ответить на три вопроса, это займёт минуту.")
-HELP = ("<b>Команды</b>\n/lots - подобрать лоты\n/example - посмотреть пример\n\n"
+         "Нужно ответить на три вопроса, это займёт минуту. Ответы запомню, удалить их можно командой /delete.")
+HELP = ("<b>Команды</b>\n/lots - подобрать лоты\n/my - мои лоты\n/example - посмотреть пример\n/delete - удалить мои данные\n\n"
         "Я подсказываю, а решаете и подаёте заявку вы.\nНе присылайте сюда ИИН и другие личные данные.")
 ERRORS = {"limit": "На сегодня бесплатный лимит закончился. Попробуйте завтра.",
           "busy": "Сейчас много запросов. Попробуйте через минуту.",
@@ -30,7 +32,7 @@ ERRORS = {"limit": "На сегодня бесплатный лимит зако
           "models": "ИИ сейчас не отвечает. Попробуйте через пару минут.",
           "portal": "Портал goszakup сейчас не отвечает. Откройте лот по кнопке."}
 START = [[("Подобрать лоты", "go")], [("Посмотреть пример", "demo")]]
-AGAIN = [[("Изменить ответы", "go")]]
+AGAIN = [[("Изменить ответы", "new")]]
 # порядок и заголовки разделов в условиях лота
 SECTIONS = [("Сроки", ["term"]), ("Место", ["place"]), ("Оплата", ["payment"]), ("Обеспечение", ["security"]), ("Штрафы", ["penalty"]),
             ("Кто может участвовать", ["licence", "experience", "staff", "equipment"]), ("Документы", ["document"]),
@@ -150,8 +152,9 @@ def terms(r) -> str:
 
 class Bot:
     """digest(ответы | None) и analyse(номер лота) передаёт сайт: у бота нет своей логики подбора."""
-    def __init__(self, industries, digest, analyse, api=tg):
+    def __init__(self, industries, digest, analyse, api=tg, store=None, remember=None):
         self.industries, self.digest, self.analyse, self.api = industries, digest, analyse, api
+        self.store, self.remember = store, remember
         self.chats, self.busy, self.seen, self.lock = {}, set(), [], threading.Lock()
 
     def say(self, chat, text, rows=None, edit=None):
@@ -192,6 +195,8 @@ class Bot:
 
     def route(self, chat, data, text, mid=None):
         s = self.chats.get(chat, {})
+        if self.store and (done := self.account(chat, data, text, mid)):
+            return done
         if text.startswith("/start"):
             self.chats.pop(chat, None)
             return self.say(chat, HELLO, START)
@@ -199,7 +204,7 @@ class Bot:
             return self.say(chat, HELP)
         if text.startswith("/example") or data == "demo":
             return self.lots(chat, None, "Показываю пример: компания из Алматы, сигнализация и видеонаблюдение. Подбираю лоты...")
-        if text.startswith("/lots") or data == "go":
+        if text.startswith("/lots") or data in ("go", "new"):
             self.chats[chat] = {}
             return self.say(chat, "<b>Вопрос 1 из 3</b>\nКакая у вас отрасль?", [[(v["title"], f"i:{k}")] for k, v in self.industries.items()])
         if data.startswith("i:") and data[2:] in self.industries:
@@ -222,8 +227,83 @@ class Bot:
                              lambda: self.say(chat, terms(self.analyse(data[2:]))))
         if text and not text.startswith("/") and s.get("regions"):
             s["services"] = text[:1000]
+            self.keep(chat, s)
             return self.lots(chat, dict(s))
         self.say(chat, "Чтобы подобрать лоты, ответьте на три вопроса.", START)
+
+    def keep(self, chat, s):
+        """Профиль в том же виде, что у формы на сайте. Сбой базы не мешает подобрать лоты."""
+        if not self.store:
+            return
+        try:
+            self.store.save_profile(chat, {"services": s["services"], "industries": [s["industry"]], "home": s["regions"]})
+        except Exception as e:
+            print("bot: профиль не сохранён,", type(e).__name__, flush=True)
+
+    def account(self, chat, data, text, mid):
+        """Вход на сайт, прошлые ответы, свои лоты, удаление данных. True, если сообщение обработано."""
+        st = self.store
+        if text.startswith("/start in_"):
+            code = text[len("/start in_"):].strip()
+            number = st.login_number(code)
+            if not number:
+                self.say(chat, "Ссылка для входа устарела. Нажмите «Войти» на сайте ещё раз.")
+            else:
+                self.say(chat, f"<b>Вход на сайт Tender Agent</b>\nНа сайте показано число <b>{number}</b>?\n\n"
+                               "Если вы не открывали сайт сами, нажмите «Нет».", [[("Да, войти", f"in:{code}")], [("Нет, это не я", "no")]])
+            return True
+        if data.startswith("in:"):
+            ok = st.login_confirm(data[3:], chat)
+            self.say(chat, "✅ Готово, вернитесь на сайт." if ok else "Ссылка для входа устарела. Нажмите «Войти» на сайте ещё раз.", None, mid)
+            return True
+        if data == "no":
+            self.say(chat, "Вход отменён.", None, mid)
+            return True
+        if text.startswith("/lots") or data == "go":
+            p = st.profile(chat)
+            if not p or not p.get("industries") or p["industries"][0] not in self.industries:
+                return False
+            where = ANY if len(p["home"]) == len(scorer.REGIONS) else ", ".join(p["home"]) or "регион не указан"
+            self.say(chat, f"<b>Подобрать по прошлым ответам?</b>\n\n{escape(self.industries[p['industries'][0]]['title'])}\n"
+                           f"📍 {escape(textwrap.shorten(where, 200, placeholder='...'))}\n{escape(p['services'][:300])}",
+                     [[("Да, подобрать", "same")], [("Ответить заново", "new")]])
+            return True
+        if data == "same" and (p := st.profile(chat)):
+            self.lots(chat, {"industry": p["industries"][0], "regions": p["home"], "services": p["services"]})
+            return True
+        if data.startswith("s:"):
+            self.remember(chat, data[2:])
+            self.say(chat, "⭐ Сохранил. Все сохранённые: /my")
+            return True
+        if text.startswith("/my") or data == "my":
+            mine = st.lots(chat)[:8]
+            out = ["<b>Мои лоты</b>", ""]
+            for n, x in enumerate(mine, 1):
+                out += [f"<b>{n}. {escape(textwrap.shorten(x['name'], 90, placeholder='...'))}</b>", f"{STATUS[x['status']]} · {tenge(x['amount'])}"
+                        + (f" · до {when(x['deadline'])}" if x["deadline"] else ""), ""]
+            self.say(chat, "\n".join(out) + "Нажмите номер, чтобы изменить статус." if mine else "Сохранённых лотов пока нет. Откройте лот и нажмите «Сохранить».",
+                     [[(str(n), f"m:{x['id']}") for n, x in enumerate(mine, 1)]] if mine else START, mid)
+            return True
+        if data.startswith("m:"):
+            x = next((x for x in st.lots(chat) if x["id"] == data[2:]), None)
+            if x:
+                self.say(chat, f"<b>{escape(x['name'])}</b>\nСейчас: {STATUS[x['status']]}",
+                         [*([(t, f"st:{k}:{x['id']}")] for k, t in STATUS.items() if k != x["status"]),
+                          [("Убрать из списка", f"st::{x['id']}")], [("Открыть на goszakup", x["url"])], [("← Мои лоты", "my")]], mid)
+            return True
+        if data.startswith("st:"):
+            _, status, lot = data.split(":", 2)
+            self.remember(chat, lot, status)
+            return self.account(chat, "my", "", mid)
+        if text.startswith("/delete"):
+            self.say(chat, "Удалить ваши ответы, сохранённые лоты и вход на сайт? Вернуть их будет нельзя.", [[("Удалить всё", "del")], [("Оставить", "my")]])
+            return True
+        if data == "del":
+            st.forget(chat)
+            self.chats.pop(chat, None)
+            self.say(chat, "Все ваши данные удалены.", None, mid)
+            return True
+        return False
 
     def once(self, chat, wait, work):
         with self.lock:
@@ -263,13 +343,16 @@ class Bot:
     def open(self, chat, i, mid=None):
         x = self.chats[chat]["items"][i]
         self.say(chat, card(i + 1, x), [*([[("Показать условия", f"t:{x['id']}")]] if x["can_analyse"] else []),
+                                        *([[("⭐ Сохранить", f"s:{x['id']}")]] if self.store else []),
                                         [("Открыть на goszakup", x["url"])], [("← К списку", f"p:{i // PAGE * PAGE}")]], mid)
 
 
 def setup(url=""):
     """Команды и описание бота. С адресом сайта ещё и включает webhook."""
     tg("setMyCommands", commands=[{"command": "lots", "description": "Подобрать лоты"},
+                                  {"command": "my", "description": "Мои лоты"},
                                   {"command": "example", "description": "Посмотреть пример"},
+                                  {"command": "delete", "description": "Удалить мои данные"},
                                   {"command": "help", "description": "Что умеет бот"}])
     tg("setMyShortDescription", short_description="Подбираю госзакупки под вашу компанию и показываю, что проверить до заявки.")
     tg("setMyDescription", description="Подбираю лоты goszakup.gov.kz под вашу компанию.\n\nТри вопроса - и вы увидите подходящие лоты, "
