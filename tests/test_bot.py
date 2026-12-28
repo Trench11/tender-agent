@@ -12,7 +12,7 @@ import app  # noqa: E402
 import bot  # noqa: E402
 
 LOT = {"id": "1-ЗЦП1", "name": "Ремонт <b> сетей", "amount": 1234567.0, "deadline": "2999-01-02 18:00:00", "region": None, "reason": "a & b",
-       "missing": ["Допуск: в лоте не указано, уточнить, нужно ли"], "score": 94, "customer": 'ГУ "Аппарат акима"', "method": "Запрос ценовых предложений", "verdict": "first", "url": "https://goszakup.gov.kz/x", "can_analyse": True}
+       "missing": ["Допуск: в лоте не указано, уточнить, нужно ли"], "score": 94, "work_fit": 9, "customer": 'ГУ "Аппарат акима"', "method": "Запрос ценовых предложений", "verdict": "first", "url": "https://goszakup.gov.kz/x", "can_analyse": True}
 
 
 class BotTests(unittest.TestCase):
@@ -47,14 +47,20 @@ class BotTests(unittest.TestCase):
         self.assertIn("«q»", self.do(press="t:1-ЗЦП1"))
 
     def test_weak_and_expired_are_hidden(self):
-        self.items = [{**LOT, "verdict": "weak"}, {**LOT, "deadline": "2020-01-01 00:00:00"}, {**LOT, "method": "Из одного источника"}]
-        self.assertIn("подходящих лотов нет", self.do("/example"))
+        self.items = [{**LOT, "verdict": "weak", "work_fit": 3}, {**LOT, "deadline": "2020-01-01 00:00:00"}, {**LOT, "method": "Из одного источника"}]
+        self.assertIn("Подходящих лотов сейчас нет", self.do("/example"))
 
     def test_text_or_old_button_without_profile_offers_start(self):
         self.assertIn("три вопроса", self.do("привет"))
         self.assertIn("три вопроса", self.do(press="r:1"))
         self.assertIn("устарел", self.do(press="l:3"))
         self.assertEqual(self.asked, [])
+
+    def test_other_region_instead_of_empty(self):
+        self.items = [{**LOT, "verdict": "skip"}]
+        self.assertIn("В вашем регионе подходящих", self.do("/example"))
+        self.items = [{**LOT, "verdict": "skip", "work_fit": 2}]
+        self.assertIn("работы там другие", self.do("/example"))
 
     def test_pages_and_no_repeats(self):
         self.items = [LOT] * 7

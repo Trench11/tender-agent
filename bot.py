@@ -84,10 +84,10 @@ def org(name) -> str:
     return textwrap.shorten(clean, 70, placeholder="...")
 
 
-def listing(items, start) -> str:
+def listing(items, start, note="") -> str:
     regions = {x["region"] for x in items}
     one = next(iter(regions)) if len(regions) == 1 else None
-    out = [f"<b>Подходящих лотов: {len(items)}</b>" + (f", {escape(one)}" if one else ""), "Нажмите номер, чтобы открыть лот.", ""]
+    out = [note or f"<b>Подходящих лотов: {len(items)}</b>" + (f", {escape(one)}" if one else ""), "Нажмите номер, чтобы открыть лот.", ""]
     for n, x in enumerate(items[start:start + PAGE], start + 1):
         out += [f"<b>{n}. {escape(textwrap.shorten(x['name'], 90, placeholder='...'))}</b>",
                 f"💰 {tenge(x['amount'])}", f"⏳ до {when(x['deadline'])}" if x["deadline"] else "⏳ срок смотрите на портале"]
@@ -206,7 +206,7 @@ class Bot:
         if data.startswith("r:") and s.get("industry"):
             i = int(data[2:])
             s["regions"] = scorer.REGIONS if i == 0 else [scorer.REGIONS[i - 1]]
-            return self.say(chat, "<b>Вопрос 3 из 3</b>\nЧем занимается компания? Напишите одним сообщением.\n\n"
+            return self.say(chat, "<b>Вопрос 3 из 3</b>\nЧем занимается компания? Напишите одним сообщением, можно коротко.\n\n"
                                   "<i>Например: монтаж пожарной сигнализации, видеонаблюдение</i>", None, mid)
         if data.startswith(("p:", "l:")):
             items, at = s.get("items") or [], int(data[2:])
@@ -236,11 +236,16 @@ class Bot:
         def work():
             now = f"{datetime.now(ALMATY):%Y-%m-%d %H:%M:%S}"
             # «из одного источника»: поставщика приглашает заказчик, подать заявку самому нельзя
-            good = [x for x in self.digest(answers)["items"] if x["verdict"] in ("first", "check")
-                    and not (x["deadline"] and x["deadline"] < now) and "одного источника" not in (x["method"] or "").lower()]
+            can = [x for x in self.digest(answers)["items"] if not (x["deadline"] and x["deadline"] < now)
+                   and "одного источника" not in (x["method"] or "").lower()]
+            good, note = [x for x in can if x["verdict"] in ("first", "check")], ""
+            if not good:        # вместо пустого ответа показываем ближайшее и честно говорим, чем оно не подходит
+                good = sorted((x for x in can if x["work_fit"] >= 5), key=lambda x: -x["work_fit"])
+                note = f"<b>В вашем регионе подходящих лотов сейчас нет</b>\nВот похожие работы, где регион другой или не указан: {len(good)}."
             if not good:
-                return self.say(chat, "<b>Сейчас подходящих лотов нет</b>\nПопробуйте другой регион или опишите работы шире.", AGAIN)
-            self.chats[chat] = {"items": good}
+                return self.say(chat, f"<b>Подходящих лотов сейчас нет</b>\nВ вашей отрасли открыто: {len(can)}, но работы там другие. "
+                                      "Попробуйте описать услуги подробнее.", AGAIN)
+            self.chats[chat] = {"items": good, "note": note}
             self.page(chat, 0)
         self.once(chat, wait, work)
 
@@ -249,7 +254,7 @@ class Bot:
         nums = [(str(i + 1), f"l:{i}") for i in range(start, min(start + PAGE, len(items)))]
         nav = [("← Назад", f"p:{start - PAGE}")] if start else []
         nav += [("Ещё лоты →", f"p:{start + PAGE}")] if start + PAGE < len(items) else []
-        self.say(chat, listing(items, start), [nums, *([nav] if nav else []), *AGAIN], mid)
+        self.say(chat, listing(items, start, self.chats[chat].get("note", "")), [nums, *([nav] if nav else []), *AGAIN], mid)
 
     def open(self, chat, i, mid=None):
         x = self.chats[chat]["items"][i]

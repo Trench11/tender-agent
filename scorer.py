@@ -1,12 +1,15 @@
 """Агент-оценщик. LLM отвечает только на смысловые вопросы (подходит ли работа, какой регион).
 Балл, суммы и риски считает код: одинаковый вход даёт одинаковый результат."""
 import json
+from pathlib import Path
 
 import llm
 from classifier import by_id, lot_text
 
-VERSION = "scorer-v3"
+VERSION = "scorer-v4"
 BATCH = 15
+TITLES = {k: v["title"] for k, v in json.loads((Path(__file__).parent / "profiles" / "industries.json")
+          .read_text(encoding="utf-8")).items() if not k.startswith("_")}
 NOT_STATED = "в лоте не указано"
 REGIONS = ["г. Алматы", "г. Астана", "г. Шымкент", "Абайская область", "Акмолинская область", "Актюбинская область",
            "Алматинская область", "Атырауская область", "Восточно-Казахстанская область", "Жамбылская область",
@@ -15,9 +18,10 @@ REGIONS = ["г. Алматы", "г. Астана", "г. Шымкент", "Аба
            "Северо-Казахстанская область", "Туркестанская область", "область Ұлытау"]
 
 SYSTEM = """Ты помогаешь подрядчику оценить лоты госзакупок Казахстана.
-Услуги компании: {services}.
+Отрасль компании: {industry}. Услуги компании её словами: {services}.
+Если услуги описаны общим словом без названия систем («монтаж», «ремонт», «обслуживание»), считай, что компания работает со всеми системами своей отрасли.
 Для каждого лота ответь:
-- work_fit: 0-10, насколько предмет лота совпадает с услугами компании;
+- work_fit: 0-10, насколько предмет лота совпадает с услугами компании: 8-10 та же система и тот же вид работ, 6-7 та же система, но другой вид работ (обслуживание вместо монтажа), 3-5 соседняя система, 0-2 другое;
 - fit_reason: одно короткое предложение;
 - region: регион заказчика строго из списка [{regions}] или null, если из текста он не ясен;
 - region_quote: точный фрагмент текста лота, из которого ты понял регион, или null.
@@ -50,7 +54,7 @@ def make_validator(lots):
 
 
 def judge(lots, company, ask=llm.ask_json) -> llm.Result:
-    system = SYSTEM.format(services="; ".join(company["services"]), regions=", ".join(REGIONS))
+    system = SYSTEM.format(industry=", ".join(TITLES.get(i, i) for i in company["industries"]), services="; ".join(company["services"]), regions=", ".join(REGIONS))
     user = json.dumps({"lots": [lot_text(l) for l in lots]}, ensure_ascii=False)
     return ask("scorer", system, user, make_validator(lots))
 

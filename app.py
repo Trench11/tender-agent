@@ -180,7 +180,7 @@ def digest(profile: Profile):
                 items.append({"id": l["lot_number"], "name": l["announce_name"], "customer": l["customer"], "amount": l["amount"],
                               "method": l["method"], "url": l["url"], "deadline": deadline, "score": s["score"],
                               "verdict": VERDICT[s["verdict"]], "region": s["region"], "reason": s["reason"],
-                              "blockers": s["blockers"], "security": s["security"], "missing": s["missing"], "risks": s["risks"],
+                              "work_fit": s["work_fit"], "blockers": s["blockers"], "security": s["security"], "missing": s["missing"], "risks": s["risks"],
                               "can_analyse": not HOSTED or l["lot_number"] in cards})
             items.sort(key=lambda x: -x["score"])
             return {"collected": max((l["last_seen"] for l in lots), default="")[:10], "seen": len(lots), "fit": len(fit),
