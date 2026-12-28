@@ -18,15 +18,18 @@ from openai import OpenAI, OpenAIError
 truststore.inject_into_ssl()
 load_dotenv(Path(__file__).parent / ".env")
 
-# Модели по умолчанию, кроме Gemini, не проверены вживую (ключей ещё нет): при ошибке сработает Gemini.
 PROVIDERS = {
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-3.5-flash-lite,gemini-3.1-flash-lite"),
     "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-20b"),
-    "openrouter": ("https://openrouter.ai/api/v1", "openai/gpt-oss-20b:free"),
+    "openrouter": ("https://openrouter.ai/api/v1", "nvidia/nemotron-3.5-super-vl:free"),
     "mistral": ("https://api.mistral.ai/v1", "mistral-small-latest"),
 }
-ROLE_DEFAULT = {"classifier": "groq", "extractor": "gemini", "critic": "openrouter", "scorer": "mistral"}
-TIMEOUT = 30
+# Критик и экстрактор нарочно от разных компаний: модель не проверяет сама себя.
+ROLE_CHAIN = {"classifier": [("groq", "openai/gpt-oss-20b"), ("groq", "openai/gpt-oss-120b")],
+              "extractor": [],
+              "critic": [("groq", "openai/gpt-oss-120b"), ("openrouter", "nvidia/nemotron-3.5-super-vl:free")],
+              "scorer": [("mistral", "mistral-small-latest")]}
+TIMEOUT = 20
 COOLDOWN = 120      # столько секунд не трогаем модель после сбоя
 _down: dict[tuple[str, str], float] = {}
 
@@ -49,12 +52,12 @@ def _has_key(provider: str) -> bool:
 
 
 def candidates(role: str) -> list[tuple[str, str]]:
-    """Пары (провайдер, модель) по порядку: провайдер роли, затем Gemini."""
-    preferred = os.getenv(f"{role.upper()}_PROVIDER", "").strip().lower() or ROLE_DEFAULT.get(role, "gemini")
-    if preferred not in PROVIDERS:
-        raise LLMError(f"Неизвестный провайдер для роли {role}: {preferred}")
-    out = []
-    for p in dict.fromkeys([preferred, "gemini"]):
+    """Пары (провайдер, модель) по порядку: модели роли, затем Gemini. ROLE_PROVIDER в окружении важнее."""
+    forced = os.getenv(f"{role.upper()}_PROVIDER", "").strip().lower()
+    if forced and forced not in PROVIDERS:
+        raise LLMError(f"Неизвестный провайдер для роли {role}: {forced}")
+    out = [] if forced else [c for c in ROLE_CHAIN.get(role, []) if _has_key(c[0])]
+    for p in dict.fromkeys([forced or "gemini", "gemini"]):
         if _has_key(p):
             models = os.getenv(f"{p.upper()}_MODELS", "").strip() or PROVIDERS[p][1]
             out += [(p, m.strip()) for m in models.split(",") if m.strip()]

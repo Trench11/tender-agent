@@ -38,7 +38,7 @@ class LLMTests(unittest.TestCase):
     def test_provider_added_by_key_only(self):
         self.assertEqual(llm.candidates("classifier"), [("gemini", "a"), ("gemini", "b")])
         with patch.dict(os.environ, {"GROQ_API_KEY": "y"}):
-            self.assertEqual([p for p, _ in llm.candidates("classifier")], ["groq", "gemini", "gemini"])
+            self.assertEqual([p for p, _ in llm.candidates("classifier")], ["groq", "groq", "gemini", "gemini"])
 
     def test_fallback_and_cooldown(self):
         used = []
@@ -140,14 +140,14 @@ class PortalTests(unittest.TestCase):
         for page in ("<h1>Технические работы</h1>", self.page("", ""), '<table id="search-result"></table>из 0 записей'):
             self.assertEqual(self.check(page), "unknown")
 
-    def test_portal_down_retries_then_unknown(self):
+    def test_portal_down_asks_once_and_is_not_clear(self):
         calls = []
 
         def fetch(*a, **k):
             calls.append(1)
             raise requests.ConnectTimeout()
         r = counterparty.check("123456789012", fetch=fetch)
-        self.assertEqual((r["status"], len(calls)), ("unknown", counterparty.TRIES))
+        self.assertEqual((r["status"], len(calls)), ("unknown", 1))
         self.assertTrue(all("123456789012" in u for u in r["links"].values()))
 
     def test_bad_bin(self):
