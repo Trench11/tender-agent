@@ -48,7 +48,15 @@ class BotTests(unittest.TestCase):
 
     def test_weak_and_expired_are_hidden(self):
         self.items = [{**LOT, "verdict": "weak", "work_fit": 3}, {**LOT, "deadline": "2020-01-01 00:00:00"}, {**LOT, "method": "Из одного источника"}]
-        self.assertIn("Подходящих лотов сейчас нет", self.do("/example"))
+        with patch.object(self.bot, "digest", lambda answers: {"items": self.items}):
+            self.do("/start"), self.do(press="go"), self.do(press="i:gas"), self.do(press="r:2")
+            self.assertIn("Подходящих лотов сейчас нет", self.do("ремонт сетей"))
+
+    def test_example_marks_expired(self):
+        self.items = [{**LOT, "deadline": "2020-01-01 00:00:00"}]
+        text = self.do("/example")
+        self.assertIn("показаны для примера", text)
+        self.assertIn("приём закончен", text)
 
     def test_text_or_old_button_without_profile_offers_start(self):
         self.assertIn("три вопроса", self.do("привет"))

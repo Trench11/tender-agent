@@ -387,6 +387,7 @@ function drawForms() {
   drawRegions(); drawFile();
 }
 document.documentElement.lang = lang;
+if (lang === "en") { $("#to-trace").hidden = false; $(".brand").href = "/hackathon"; }     // журнал нужен жюри, а не клиенту
 for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
 openTab(location.hash.slice(1) || "digest"); drawFile(); document.fonts?.ready.then(movePill);
 try {

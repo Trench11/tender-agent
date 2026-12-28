@@ -16,6 +16,10 @@ A multi-agent assistant for small contractors in Kazakhstan. It reads public ten
 
 The orchestrator is plain Python: batches, one retry, time limit, model fallback, cached decisions and a trace of every decision.
 
+## Watch the agents work
+
+`/hackathon` runs all four agents on a real tender with no cached decisions and streams every step (`live.py`, `POST /api/live`). Two switches test the safeguards: one plants two false conditions (the first has a made-up quote and is meant for the code check, the second has a real quote with a false claim and is meant for the critic), the other switches off the classifier's first model. The counter shows only what the checks actually rejected. A recorded real run is available when the free models are overloaded.
+
 ## Run locally
 
 ```

@@ -84,14 +84,16 @@ def _call(provider: str, model: str, messages: list[dict]) -> str:
     return resp.choices[0].message.content
 
 
-def ask_json(role: str, system: str, user: str, validate, call=_call) -> Result:
-    """validate(data) возвращает проверенные данные или бросает ValueError."""
+def ask_json(role: str, system: str, user: str, validate, call=_call, skip=0) -> Result:
+    """validate(data) возвращает проверенные данные или бросает ValueError.
+    skip - сколько первых моделей считать отключёнными (проверка замены на экране агентов)."""
     chain = candidates(role)
     if not chain:
         raise LLMError("Нет ни одного ключа в .env")
     ready = [c for c in chain if _down.get(c, 0) < time.time()] or chain
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-    errors = []
+    errors = [f"{p}/{m}: switched off for this test" for p, m in ready[:skip]]
+    ready = ready[skip:] or ready
     for provider, model in ready:
         t0 = time.time()
         try:

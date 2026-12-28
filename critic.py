@@ -45,6 +45,7 @@ def analyse(text: str, log=lambda *a: None, ask=llm.ask_json) -> dict:
                 good.append(f)
             else:
                 bad.append({**f, "problem": "цитаты нет в документе"})
+        log("quotes", "ok", {"good": good, "bad": bad}, None, f"попытка {attempt}")
         if good:
             payload = json.dumps({"facts": [{"i": i, **f} for i, f in enumerate(good)]}, ensure_ascii=False)
             try:

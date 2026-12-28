@@ -1,0 +1,38 @@
+/* Страница для жюри. Цвета, шрифт и формы берёт из app.css */
+.jury { grid-template-columns: 1fr auto; }
+.jury nav { display: flex; gap: 6px 22px; flex-wrap: wrap; }
+.jury nav a { min-height: 44px; display: inline-flex; align-items: center; }
+section { scroll-margin-top: 90px; }
+main > section + section { margin-top: 48px; }
+.intro h1 { font-size: 36px; max-width: 24ch; }
+.intro .lead, #architecture .lead { margin: 0; }
+#run h2, #architecture h2 { font-size: 24px; margin-bottom: 16px; }
+.status { color: var(--muted); }
+.status:not(:empty) { margin-bottom: 14px; }
+.reject q + p { margin-top: 6px; }
+.status.bad { color: var(--bad); }
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps > li { position: relative; padding: 0 0 22px 32px; }
+.steps > li::before { content: ""; position: absolute; left: 0; top: 5px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); background: var(--accent); }
+.steps > li.code::before { background: var(--ground); }
+.steps > li.working::before { background: var(--ground); border-color: var(--field); border-top-color: var(--accent); animation: turn .8s linear infinite; }
+.steps > li.failed::before { background: var(--warn); border-color: var(--warn); }
+.steps > li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 25px; bottom: -3px; width: 2px; background: var(--edge); }
+@keyframes turn { to { transform: rotate(1turn); } }
+.head { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
+.head b { font-weight: 600; font-size: 18px; }
+.head span { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.steps p { max-width: 68ch; }
+.swap { color: var(--warn); }
+.reject { margin: 10px 0 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); }
+.reject strong { color: var(--bad); font-weight: 600; }
+.reject q, .kept q { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; }
+.verdict { font-size: 20px; line-height: 1.4; font-weight: 500; margin: 4px 0 16px; }
+.kept { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--edge); }
+.kept li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.scroll { overflow-x: auto; margin-top: 20px; }
+.scroll img { display: block; width: 100%; min-width: 860px; height: auto; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px 40px; margin-top: 28px; }
+.cols ul { margin: 0; padding-left: 20px; }
+.cols li { margin: 6px 0; }
+@media (max-width: 900px) { .jury { grid-template-columns: 1fr; gap: 0; } .intro h1 { font-size: 29px; } }

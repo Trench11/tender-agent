@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tender Agent: how the agents work</title>
+<meta name="description" content="Watch four AI agents review a real public tender from Kazakhstan and check each other's work">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..700&display=swap">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/hackathon.css">
+</head>
+<body>
+<header class="top jury">
+  <a class="brand" href="/hackathon">Tender Agent</a>
+  <nav><a href="#run">Live run</a><a href="#architecture">Architecture</a><a href="/?lang=en">Open the product</a></nav>
+</header>
+<main>
+  <section class="intro">
+    <h1>Four AI agents read a public tender and check each other</h1>
+    <p class="lead">Small contractors in Kazakhstan have to pick a few suitable tenders out of dozens of new ones, then find the deadlines and penalties inside. Tender Agent does the reading. The company decides, signs and submits the bid itself.</p>
+  </section>
+
+  <section id="run" aria-labelledby="run-h">
+    <h2 id="run-h">Run the agents on a real tender</h2>
+    <div class="split">
+      <form id="live" class="box">
+        <label><span>Tender from goszakup.gov.kz</span><select name="lot" required><option value="">Loading tenders</option></select></label>
+        <fieldset class="checks"><legend>Try to break it</legend>
+          <label><input type="checkbox" name="plant" checked><span>Plant two false conditions</span></label>
+          <label><input type="checkbox" name="outage"><span>Switch off the classifier's first model</span></label>
+        </fieldset>
+        <button class="primary">Run the agents</button>
+        <button type="button" class="text" id="replay" hidden>Play a recorded run</button>
+        <p class="meta">Usually takes 10 to 30 seconds. Nothing is taken from the cache. Quotes stay in the language of the document.</p>
+      </form>
+      <div>
+        <p id="live-msg" role="status" class="status"></p>
+        <ol id="steps" class="steps"></ol>
+        <div id="result"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture" aria-labelledby="arch-h">
+    <h2 id="arch-h">Architecture</h2>
+    <p class="lead">Models answer only questions about meaning. Scores, amounts, register checks and the order of steps are plain code.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Architecture diagram"><img src="/static/architecture.svg" width="1200" height="845" alt="Tenders are collected in advance on a computer. On request the server scores them, extracts conditions, checks quotes and calls the critic, models and database."></div>
+    <div class="cols">
+      <div><h3>Why several agents</h3><ul><li>The Extractor and the Critic run on models from different vendors, so a model does not check its own work. The one exception: if both Critic models are down, Gemini replaces them.</li><li>A condition without an exact quote is never shown as confirmed.</li><li>Rejected conditions go back to the Extractor once, then to manual review.</li></ul></div>
+      <div><h3>When something fails</h3><ul><li>A model is silent for 20 seconds: the next one takes over.</li><li>The Critic is down: the page says that only quotes were checked.</li><li>A company cannot be checked: the answer is "unknown", never "clear".</li></ul></div>
+      <div><h3>What it does not do yet</h3><ul><li>Collect tenders every day. The demo uses a saved set of real tenders, and some have closed.</li><li>Read the buyer's full specification. It reads the tender card.</li><li>Measure accuracy on a labelled set.</li></ul></div>
+    </div>
+  </section>
+</main>
+<footer><p>The demo company is fictional. The tenders are real. This is a hint, not legal advice.</p></footer>
+<script type="module" src="/static/hackathon.js"></script>
+</body>
+</html>

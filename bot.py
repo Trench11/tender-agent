@@ -76,7 +76,14 @@ def left(deadline, now=None) -> str:
         h = (datetime.fromisoformat(deadline).replace(tzinfo=ALMATY) - (now or datetime.now(ALMATY))).total_seconds() / 3600
     except (TypeError, ValueError):
         return ""
+    if h < 0:
+        return " (приём закончен)"
     return f" (осталось {h:.0f} ч)" if h < 72 else f" (осталось {h / 24:.0f} дн.)"
+
+
+def closed(deadline) -> str:
+    s = left(deadline)
+    return s if "закончен" in s else ""
 
 
 def org(name) -> str:
@@ -92,7 +99,7 @@ def listing(items, start, note="") -> str:
     out = [note or f"<b>Подходящих лотов: {len(items)}</b>" + (f", {escape(one)}" if one else ""), "Нажмите номер, чтобы открыть лот.", ""]
     for n, x in enumerate(items[start:start + PAGE], start + 1):
         out += [f"<b>{n}. {escape(textwrap.shorten(x['name'], 90, placeholder='...'))}</b>",
-                f"💰 {tenge(x['amount'])}", f"⏳ до {when(x['deadline'])}" if x["deadline"] else "⏳ срок смотрите на портале"]
+                f"💰 {tenge(x['amount'])}", f"⏳ до {when(x['deadline'])}{closed(x['deadline'])}" if x["deadline"] else "⏳ срок смотрите на портале"]
         if not one:
             out.append(f"📍 {escape(x['region'] or 'регион не указан')}")
         out.append("")
@@ -320,9 +327,11 @@ class Bot:
         def work():
             now = f"{datetime.now(ALMATY):%Y-%m-%d %H:%M:%S}"
             # «из одного источника»: поставщика приглашает заказчик, подать заявку самому нельзя
-            can = [x for x in self.digest(answers)["items"] if not (x["deadline"] and x["deadline"] < now)
+            can = [x for x in self.digest(answers)["items"] if (answers is None or not (x["deadline"] and x["deadline"] < now))
                    and "одного источника" not in (x["method"] or "").lower()]
             good, note = [x for x in can if x["verdict"] in ("first", "check")], ""
+            if answers is None and any(x["deadline"] and x["deadline"] < now for x in good):
+                note = f"<b>Пример: лотов {len(good)}</b>\nУ части приём заявок уже закончен, они показаны для примера."
             if not good:        # вместо пустого ответа показываем ближайшее и честно говорим, чем оно не подходит
                 good = sorted((x for x in can if x["work_fit"] >= 5), key=lambda x: -x["work_fit"])
                 note = f"<b>В вашем регионе подходящих лотов сейчас нет</b>\nВот похожие работы, где регион другой или не указан: {len(good)}."

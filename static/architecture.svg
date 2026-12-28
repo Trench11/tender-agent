@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 845"><style>.zone{fill:#e8edea}.code,.out{fill:#fff;stroke:#aab6b0}.out{stroke-dasharray:5 4}.ai{fill:#00694f}.core{fill:#17201d}.data{fill:#d3e6df}
+text{fill:#17201d;font-family:"Golos Text",system-ui,sans-serif}.t{font-size:16px;font-weight:600;text-anchor:middle}.s{font-size:13.5px;text-anchor:middle}.ai-t,.core-t{fill:#fff}.z{font-size:16px;font-weight:600}.h,.l{font-size:13.5px;fill:#56625d}
+.a{fill:none;stroke:#56625d;stroke-width:1.6}.head{fill:#56625d}</style><defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker><marker id="b" viewBox="0 0 8 8" refX="1" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M8 0L0 4L8 8z"/></marker></defs><rect class="zone" x="20" y="120" width="270" height="690" rx="14"/><text class="z" x="38" y="148">In advance, on a computer</text>
+<rect class="zone" x="370" y="120" width="500" height="690" rx="14"/><text class="z" x="388" y="148">On request, Render server</text>
+<rect class="zone" x="950" y="120" width="230" height="380" rx="14"/><text class="z" x="968" y="148">AI models, free plans</text>
+<rect class="out" x="45" y="20" width="220" height="64" rx="8"/>
+<text class="t out-t" x="155.0" y="48.0">goszakup.gov.kz</text>
+<text class="s out-t" x="155.0" y="66.0">tenders, cards, registers</text>
+<rect class="out" x="510" y="20" width="220" height="64" rx="8"/>
+<text class="t out-t" x="620.0" y="48.0">Contractor</text>
+<text class="s out-t" x="620.0" y="66.0">website or Telegram</text>
+<rect class="code" x="45" y="170" width="220" height="70" rx="8"/>
+<text class="t code-t" x="155.0" y="192.0">Collector</text>
+<text class="s code-t" x="155.0" y="210.0">keywords for 5 industries</text>
+<text class="s code-t" x="155.0" y="228.0">5 second pause</text>
+<rect class="ai" x="45" y="300" width="220" height="70" rx="8"/>
+<text class="t ai-t" x="155.0" y="322.0">Classifier</text>
+<text class="s ai-t" x="155.0" y="340.0">which industry,</text>
+<text class="s ai-t" x="155.0" y="358.0">work or goods</text>
+<rect class="code" x="45" y="430" width="220" height="70" rx="8"/>
+<text class="t code-t" x="155.0" y="461.0">Cards and deadlines</text>
+<text class="s code-t" x="155.0" y="479.0">conditions, buyer&#x27;s ID</text>
+<rect class="code" x="45" y="560" width="220" height="70" rx="8"/>
+<text class="t code-t" x="155.0" y="591.0">Copy of registers</text>
+<text class="s code-t" x="155.0" y="609.0">2,687 organisations</text>
+<rect class="data" x="45" y="700" width="220" height="80" rx="8"/>
+<text class="t data-t" x="155.0" y="727.0">Prepared set</text>
+<text class="s data-t" x="155.0" y="745.0">tenders with decisions</text>
+<text class="s data-t" x="155.0" y="763.0">and the register copy</text>
+<polyline class="a" points="245,84 245,168" marker-end="url(#m)"/>
+<text class="l" x="255" y="108" text-anchor="start">HTML</text>
+<polyline class="a" points="155,240 155,298" marker-end="url(#m)"/>
+<polyline class="a" points="155,370 155,428" marker-end="url(#m)"/>
+<polyline class="a" points="155,500 155,558" marker-end="url(#m)"/>
+<polyline class="a" points="155,630 155,698" marker-end="url(#m)"/>
+<rect class="code" x="395" y="170" width="215" height="56" rx="8"/>
+<text class="t code-t" x="502.5" y="203.0">Website</text>
+<rect class="code" x="630" y="170" width="215" height="56" rx="8"/>
+<text class="t code-t" x="737.5" y="203.0">Telegram bot</text>
+<polyline class="a" points="602,84 602,168" marker-end="url(#m)" marker-start="url(#b)"/>
+<polyline class="a" points="645,84 645,168" marker-end="url(#m)" marker-start="url(#b)"/>
+<rect class="core" x="395" y="270" width="450" height="64" rx="8"/>
+<text class="t core-t" x="620.0" y="298.0">Orchestrator</text>
+<text class="s core-t" x="620.0" y="316.0">batches, retry, time limit, model fallback</text>
+<polyline class="a" points="502,226 502,268" marker-end="url(#m)" marker-start="url(#b)"/>
+<polyline class="a" points="737,226 737,268" marker-end="url(#m)" marker-start="url(#b)"/>
+<text class="h" x="395" y="376">Choosing tenders</text><text class="h" x="630" y="376">Reading conditions</text>
+<rect class="ai" x="395" y="390" width="215" height="70" rx="8"/>
+<text class="t ai-t" x="502.5" y="421.0">Scorer</text>
+<text class="s ai-t" x="502.5" y="439.0">is the work similar to yours</text>
+<rect class="code" x="395" y="510" width="215" height="70" rx="8"/>
+<text class="t code-t" x="502.5" y="541.0">Score and risks</text>
+<text class="s code-t" x="502.5" y="559.0">region, amount, security</text>
+<rect class="ai" x="630" y="390" width="215" height="70" rx="8"/>
+<text class="t ai-t" x="737.5" y="421.0">Extractor</text>
+<text class="s ai-t" x="737.5" y="439.0">finds conditions and quotes</text>
+<rect class="code" x="630" y="510" width="215" height="70" rx="8"/>
+<text class="t code-t" x="737.5" y="541.0">Quote check</text>
+<text class="s code-t" x="737.5" y="559.0">is it in the document</text>
+<rect class="ai" x="630" y="630" width="215" height="70" rx="8"/>
+<text class="t ai-t" x="737.5" y="661.0">Critic</text>
+<text class="s ai-t" x="737.5" y="679.0">does the claim follow</text>
+<rect class="code" x="395" y="630" width="215" height="70" rx="8"/>
+<text class="t code-t" x="502.5" y="661.0">Company check</text>
+<text class="s code-t" x="502.5" y="679.0">against the register copy</text>
+<polyline class="a" points="502,334 502,354" marker-end="url(#m)"/>
+<polyline class="a" points="737,334 737,354" marker-end="url(#m)"/>
+<polyline class="a" points="502,460 502,508" marker-end="url(#m)"/>
+<polyline class="a" points="737,460 737,508" marker-end="url(#m)"/>
+<polyline class="a" points="737,580 737,628" marker-end="url(#m)"/>
+<rect class="data" x="395" y="730" width="450" height="56" rx="8"/>
+<text class="t data-t" x="620.0" y="754.0">Decision trace</text>
+<text class="s data-t" x="620.0" y="772.0">agent, model, time, failure</text>
+<polyline class="a" points="265,740 330,740 330,302 393,302" marker-end="url(#m)"/>
+<text class="l" x="330" y="762" text-anchor="middle">via GitHub</text>
+<rect class="out" x="975" y="170" width="180" height="74" rx="8"/>
+<text class="t out-t" x="1065.0" y="194.0">Gemini</text>
+<text class="s out-t" x="1065.0" y="212.0">scorer, extractor,</text>
+<text class="s out-t" x="1065.0" y="230.0">backup for all</text>
+<rect class="out" x="975" y="280" width="180" height="64" rx="8"/>
+<text class="t out-t" x="1065.0" y="308.0">Groq</text>
+<text class="s out-t" x="1065.0" y="326.0">classifier, critic</text>
+<rect class="out" x="975" y="390" width="180" height="64" rx="8"/>
+<text class="t out-t" x="1065.0" y="418.0">OpenRouter</text>
+<text class="s out-t" x="1065.0" y="436.0">backup critic</text>
+<polyline class="a" points="845,302 910,302 910,312 973,312" marker-end="url(#m)" marker-start="url(#b)"/>
+<polyline class="a" points="910,302 910,207 973,207" marker-end="url(#m)"/>
+<polyline class="a" points="910,312 910,422 973,422" marker-end="url(#m)"/>
+<rect class="data" x="975" y="560" width="180" height="90" rx="8"/>
+<text class="t data-t" x="1065.0" y="592.0">Neon PostgreSQL</text>
+<text class="s data-t" x="1065.0" y="610.0">profile, saved tenders,</text>
+<text class="s data-t" x="1065.0" y="628.0">sign-in</text>
+<polyline class="a" points="845,320 890,320 890,605 973,605" marker-end="url(#m)" marker-start="url(#b)"/>
+<text class="l" x="932" y="595" text-anchor="middle">saves</text></svg>

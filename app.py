@@ -1,8 +1,9 @@
 """Веб-сайт. Запуск: python app.py. Внутри те же агенты, что и в pipeline.py; интерфейс в папке static."""
 import hashlib
-import json
 import hmac
+import json
 import os
+import queue
 import threading
 import time
 from datetime import datetime, timezone
@@ -11,7 +12,7 @@ from pathlib import Path
 import requests
 import uvicorn
 from fastapi import BackgroundTasks, FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -23,6 +24,7 @@ import db
 import details
 import documents
 import extractor
+import live
 import llm
 import pipeline
 import registry
@@ -226,6 +228,8 @@ def analyse(lot: str = Form(""), file: UploadFile | None = File(None)):
             run_id = datetime.now().strftime("web-%H%M%S")
 
             def log(agent, status, decision, res, note):
+                if agent == "quotes":       # промежуточный шаг для экрана агентов
+                    return
                 # содержимое загруженных файлов в журнал не пишем, только факт работы
                 brief = {"items": len(decision.get("facts", decision))} if decision else None
                 version = extractor.VERSION if agent == "extractor" else critic.VERSION
@@ -308,6 +312,47 @@ def health():
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/hackathon")
+def hackathon():
+    return FileResponse(STATIC / "hackathon.html")
+
+
+class Live(BaseModel):
+    lot: str = Field(max_length=60)
+    plant: bool = False         # подбросить два ложных условия
+    outage: bool = False        # отключить первую модель классификатора
+
+
+@app.post("/api/live")
+def live_run(body: Live):
+    """Агенты работают заново, без сохранённых решений. Каждый шаг уходит на страницу сразу, строкой JSON."""
+    con = connect()
+    try:
+        row = con.execute("SELECT * FROM lots WHERE lot_number=?", (body.lot,)).fetchone()
+        card = con.execute("SELECT card FROM lot_details WHERE lot_number=?", (body.lot,)).fetchone()
+    finally:
+        con.close()
+    if not row or not card:
+        raise Fail("no_lot", 404)
+    q = queue.Queue()
+
+    def work():
+        try:
+            with turn(_llm):
+                live.run(row, json.loads(card["card"]), INDUSTRIES, DEMO, q.put, body.plant, body.outage, spend)
+        except Fail as e:
+            q.put({"step": "error", "error": e.code})
+        except llm.LLMError:
+            q.put({"step": "error", "error": "models"})
+        except Exception as e:
+            print("live:", type(e).__name__, flush=True)
+            q.put({"step": "error", "error": "net"})
+        finally:
+            q.put(None)
+    threading.Thread(target=work, daemon=True).start()
+    return StreamingResponse((json.dumps(e, ensure_ascii=False) + "\n" for e in iter(q.get, None)), media_type="application/x-ndjson")
 
 
 def bot_digest(answers):
