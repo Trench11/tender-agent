@@ -3,7 +3,9 @@
 Ответы пользователя держим только в памяти: после перезапуска сервера бот спросит заново."""
 import hashlib
 import os
+import re
 import sys
+import textwrap
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -16,12 +18,12 @@ import scorer
 
 ALMATY = timezone(timedelta(hours=5))
 MONTHS = "января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split()
-TOP = 5
+PAGE = 5
 ANY = "Весь Казахстан"
-HELLO = ("Здравствуйте! Я подбираю госзакупки под вашу компанию и показываю, что проверить до подачи заявки.\n\n"
-         "Ответьте на три коротких вопроса. Это займёт минуту.")
-HELP = ("Что я умею:\n/lots - подобрать лоты под вашу компанию\n/example - показать пример\n/help - эта подсказка\n\n"
-        "Я только подсказываю. Решаете, подписываете и подаёте заявку вы. Не присылайте сюда ИИН и другие личные данные.")
+HELLO = ("<b>Здравствуйте!</b>\nПодберу госзакупки под вашу компанию.\n\n"
+         "Нужно ответить на три вопроса, это займёт минуту.")
+HELP = ("<b>Команды</b>\n/lots - подобрать лоты\n/example - посмотреть пример\n\n"
+        "Я подсказываю, а решаете и подаёте заявку вы.\nНе присылайте сюда ИИН и другие личные данные.")
 ERRORS = {"limit": "На сегодня бесплатный лимит закончился. Попробуйте завтра.",
           "busy": "Сейчас много запросов. Попробуйте через минуту.",
           "profile": "Не понял, чем занимается компания. Начните заново: /lots",
@@ -29,6 +31,11 @@ ERRORS = {"limit": "На сегодня бесплатный лимит зако
           "portal": "Портал goszakup сейчас не отвечает. Откройте лот по кнопке."}
 START = [[("Подобрать лоты", "go")], [("Посмотреть пример", "demo")]]
 AGAIN = [[("Изменить ответы", "go")]]
+# порядок и заголовки разделов в условиях лота
+SECTIONS = [("Сроки", ["term"]), ("Место", ["place"]), ("Оплата", ["payment"]), ("Обеспечение", ["security"]), ("Штрафы", ["penalty"]),
+            ("Кто может участвовать", ["licence", "experience", "staff", "equipment"]), ("Документы", ["document"]),
+            ("Что нужно сделать", ["scope"]), ("Прочее", ["other"])]
+ABSENT = {"licence": "лицензия", "experience": "опыт", "staff": "персонал", "penalty": "штрафы", "security": "обеспечение"}
 
 
 def token() -> str:
@@ -58,27 +65,83 @@ def when(deadline):
     return f"{d.day} {MONTHS[d.month - 1]}, {d:%H:%M}"
 
 
-def card(n, x) -> str:
-    out = [f"<b>{n}. {escape(x['name'])}</b>", "",
-           f"Сумма: {f'{x['amount']:,.0f} ₸'.replace(',', ' ') if x['amount'] else 'не указана'}",
-           f"Заявки до: {when(x['deadline'])}", f"Регион: {escape(x['region'] or 'не указан')}", "",
-           f"<b>Почему подходит:</b> {escape(x['reason'])}"]
-    if x["missing"]:
-        out.append(f"<b>Проверьте:</b> {escape(x['missing'][0])}")
+def tenge(x) -> str:
+    return scorer.money(x) if x else "сумма не указана"
+
+
+def left(deadline, now=None) -> str:
+    try:
+        h = (datetime.fromisoformat(deadline).replace(tzinfo=ALMATY) - (now or datetime.now(ALMATY))).total_seconds() / 3600
+    except (TypeError, ValueError):
+        return ""
+    return f" (осталось {h:.0f} ч)" if h < 72 else f" (осталось {h / 24:.0f} дн.)"
+
+
+def org(name) -> str:
+    """Без «Государственное учреждение» и кавычек: в карточке важно, кто заказчик, а не форма."""
+    inner = re.search(r'[«"](.{4,})', name or "")
+    clean = re.sub(r'[«»"]', "", inner[1] if inner else name or "не указан")
+    return textwrap.shorten(clean, 70, placeholder="...")
+
+
+def listing(items, start) -> str:
+    regions = {x["region"] for x in items}
+    one = next(iter(regions)) if len(regions) == 1 else None
+    out = [f"<b>Подходящих лотов: {len(items)}</b>" + (f", {escape(one)}" if one else ""), "Нажмите номер, чтобы открыть лот.", ""]
+    for n, x in enumerate(items[start:start + PAGE], start + 1):
+        out += [f"<b>{n}. {escape(textwrap.shorten(x['name'], 90, placeholder='...'))}</b>",
+                f"💰 {tenge(x['amount'])}", f"⏳ до {when(x['deadline'])}" if x["deadline"] else "⏳ срок смотрите на портале"]
+        if not one:
+            out.append(f"📍 {escape(x['region'] or 'регион не указан')}")
+        out.append("")
+    # совет по отрасли у всех лотов один и тот же, поэтому говорим его один раз
+    common = [m for m in items[0]["missing"] if "уточнить, нужно ли" in m and all(m in x["missing"] for x in items)]
+    if common:
+        out.append(f"<blockquote>Для всех лотов уточните, нужно ли: {escape(common[0].split(':')[0])}</blockquote>")
     return "\n".join(out)
+
+
+def card(n, x) -> str:
+    out = [f"<b>{n}. {escape(x['name'])}</b>", "", f"💰 {tenge(x['amount'])}",
+           f"⏳ до {when(x['deadline'])}{left(x['deadline'])}" if x["deadline"] else "⏳ срок смотрите на портале",
+           f"📍 {escape(x['region'] or 'регион не указан')}", f"🏢 {escape(org(x['customer']))}", f"📄 {escape(x['method'] or 'способ не указан')}",
+           "", f"<b>Совпадение с вашей компанией:</b> {x['score']} из 100"]
+    if x.get("security"):
+        out.append(f"<b>Если попросят обеспечение договора:</b> от {tenge(x['security']['min'])} до {tenge(x['security']['max'])}")
+    return "\n".join(out)
+
+
+def unique(facts) -> list:
+    """Модель иногда пишет один факт дважды. Повтор: тот же раздел и цитата, которая целиком входит в другую."""
+    kept = []
+    for f in sorted(facts, key=lambda f: len(f["quote"])):
+        q = extractor.norm(f["quote"])
+        if not any(f["kind"] == k["kind"] and extractor.norm(k["quote"]) in q for k in kept):
+            kept.append(f)
+    return [f for f in facts if any(f is k for k in kept)]
 
 
 def terms(r) -> str:
-    out = ["<b>Условия лота</b>", escape(r["summary"]), ""]
-    for f in r["facts"]:
-        part = f"<b>{escape(extractor.KINDS[f['kind']].capitalize())}:</b> {escape(f['text'])}\n<i>«{escape(f['quote'][:160])}»</i>\n"
-        if len("\n".join(out)) + len(part) > 3500:
-            out.append("Остальное смотрите на портале.")
-            break
-        out.append(part)
+    name = (r.get("lot") or {}).get("name") or "Лот"
+    out, quotes, facts = [f"<b>Условия: {escape(textwrap.shorten(name, 120, placeholder='...'))}</b>", ""], [], unique(r["facts"])
+    for title, kinds in SECTIONS:
+        group = [f for f in facts if f["kind"] in kinds][:5]
+        if group:
+            out += [f"<b>{title}</b>", *("• " + escape(textwrap.shorten(f["text"], 200, placeholder="...")) for f in group), ""]
+            quotes += [f["quote"] for f in group]
     if r["manual"]:
-        out.append("<b>Не смогли подтвердить, проверьте сами:</b>\n" + "\n".join("- " + escape(f["text"][:120]) for f in r["manual"][:3]))
-    return "\n".join(out)
+        out += ["<b>Проверьте сами, не смогли подтвердить</b>", *("• " + escape(f["text"][:150]) for f in r["manual"][:3]), ""]
+    absent = [ABSENT[k] for k in r.get("absent", [])]
+    if absent:
+        out += [f"<b>В карточке лота не указано:</b> {', '.join(absent)}. Смотрите техзадание.", ""]
+    text = "\n".join(out)[:3000]
+    body = ""
+    for q in dict.fromkeys(quotes):
+        line = f"«{escape(q[:200])}»\n"
+        if len(text) + len(body) + len(line) > 3900:
+            break
+        body += line
+    return text + (f"<blockquote expandable><b>Откуда это взято</b>\n{body.strip()}</blockquote>" if body else "")
 
 
 class Bot:
@@ -87,10 +150,18 @@ class Bot:
         self.industries, self.digest, self.analyse, self.api = industries, digest, analyse, api
         self.chats, self.busy, self.seen, self.lock = {}, set(), [], threading.Lock()
 
-    def say(self, chat, text, rows=None):
+    def say(self, chat, text, rows=None, edit=None):
+        """edit - номер сообщения, которое меняем на месте, чтобы не засорять переписку."""
         kb = [[{"text": t, "url": d} if d.startswith("http") else {"text": t, "callback_data": d} for t, d in row] for row in rows or []]
-        self.api("sendMessage", chat_id=chat, text=text, parse_mode="HTML", link_preview_options={"is_disabled": True},
-                 **({"reply_markup": {"inline_keyboard": kb}} if kb else {}))
+        body = {"chat_id": chat, "text": text, "parse_mode": "HTML", "link_preview_options": {"is_disabled": True},
+                **({"reply_markup": {"inline_keyboard": kb}} if kb else {})}
+        if edit:
+            try:
+                return self.api("editMessageText", message_id=edit, **body)
+            except RuntimeError as e:
+                if "not modified" in str(e):
+                    return None
+        return self.api("sendMessage", **body)
 
     def handle(self, update):
         press = update.get("callback_query")
@@ -109,13 +180,13 @@ class Bot:
                 pass            # кнопка устарела, на работу это не влияет
         data = press["data"] if press else ""
         try:
-            self.route(chat["id"], data, "" if press else (msg.get("text") or "").strip())
+            self.route(chat["id"], data, "" if press else (msg.get("text") or "").strip(), msg.get("message_id") if press else None)
         except Exception as e:
             code = getattr(e, "code", "")
             print("bot:", type(e).__name__, code or (e if isinstance(e, RuntimeError) else ""), flush=True)
             self.say(chat["id"], ERRORS.get(code, "Что-то пошло не так. Попробуйте ещё раз: /lots"))
 
-    def route(self, chat, data, text):
+    def route(self, chat, data, text, mid=None):
         s = self.chats.get(chat, {})
         if text.startswith("/start"):
             self.chats.pop(chat, None)
@@ -123,23 +194,27 @@ class Bot:
         if text.startswith("/help"):
             return self.say(chat, HELP)
         if text.startswith("/example") or data == "demo":
-            self.say(chat, "Пример: компания в Алматы, видеонаблюдение и пожарная сигнализация.")
-            return self.lots(chat, None)
+            return self.lots(chat, None, "Показываю пример: компания из Алматы, сигнализация и видеонаблюдение. Подбираю лоты...")
         if text.startswith("/lots") or data == "go":
             self.chats[chat] = {}
-            return self.say(chat, "<b>1 из 3.</b> Какая у вас отрасль?", [[(v["title"], f"i:{k}")] for k, v in self.industries.items()])
+            return self.say(chat, "<b>Вопрос 1 из 3</b>\nКакая у вас отрасль?", [[(v["title"], f"i:{k}")] for k, v in self.industries.items()])
         if data.startswith("i:") and data[2:] in self.industries:
             self.chats[chat] = {"industry": data[2:]}
             names = [ANY, *scorer.REGIONS]
             rows = [[(r, f"r:{i + j}") for j, r in enumerate(names[i:i + 2])] for i in range(0, len(names), 2)]
-            return self.say(chat, "<b>2 из 3.</b> Где вы работаете?", rows)
+            return self.say(chat, "<b>Вопрос 2 из 3</b>\nГде вы работаете?", rows, mid)
         if data.startswith("r:") and s.get("industry"):
             i = int(data[2:])
             s["regions"] = scorer.REGIONS if i == 0 else [scorer.REGIONS[i - 1]]
-            return self.say(chat, "<b>3 из 3.</b> Чем занимается компания? Напишите одним сообщением.\n\n"
-                                  "Например: монтаж и обслуживание пожарной сигнализации, видеонаблюдение")
+            return self.say(chat, "<b>Вопрос 3 из 3</b>\nЧем занимается компания? Напишите одним сообщением.\n\n"
+                                  "<i>Например: монтаж пожарной сигнализации, видеонаблюдение</i>", None, mid)
+        if data.startswith(("p:", "l:")):
+            items, at = s.get("items") or [], int(data[2:])
+            if at >= len(items):
+                return self.say(chat, "Этот список устарел. Подберите лоты заново.", START)
+            return self.page(chat, at, mid) if data[0] == "p" else self.open(chat, at, mid)
         if data.startswith("t:"):
-            return self.once(chat, "Читаю документ и сверяю цитаты. Обычно до 30 секунд.",
+            return self.once(chat, "Читаю условия лота, это до 30 секунд...",
                              lambda: self.say(chat, terms(self.analyse(data[2:]))))
         if text and not text.startswith("/") and s.get("regions"):
             s["services"] = text[:1000]
@@ -157,19 +232,29 @@ class Bot:
         finally:
             self.busy.discard(chat)
 
-    def lots(self, chat, answers):
+    def lots(self, chat, answers, wait="Подбираю лоты, это до 30 секунд..."):
         def work():
             now = f"{datetime.now(ALMATY):%Y-%m-%d %H:%M:%S}"
-            good = [x for x in self.digest(answers)["items"]
-                    if x["verdict"] in ("first", "check") and not (x["deadline"] and x["deadline"] < now)]
+            # «из одного источника»: поставщика приглашает заказчик, подать заявку самому нельзя
+            good = [x for x in self.digest(answers)["items"] if x["verdict"] in ("first", "check")
+                    and not (x["deadline"] and x["deadline"] < now) and "одного источника" not in (x["method"] or "").lower()]
             if not good:
-                return self.say(chat, "Сейчас подходящих лотов нет. Попробуйте другой регион или опишите работы шире.", AGAIN)
-            for n, x in enumerate(good[:TOP], 1):
-                self.say(chat, card(n, x), [*([[("Показать условия", f"t:{x['id']}")]] if x["can_analyse"] else []),
-                                            [("Открыть на goszakup", x["url"])]])
-            self.say(chat, f"Подходящих лотов: {len(good)}, показал {min(len(good), TOP)}. "
-                           "Решение за вами: я только подсказываю.", AGAIN)
-        self.once(chat, "Подбираю лоты. Обычно это до 30 секунд.", work)
+                return self.say(chat, "<b>Сейчас подходящих лотов нет</b>\nПопробуйте другой регион или опишите работы шире.", AGAIN)
+            self.chats[chat] = {"items": good}
+            self.page(chat, 0)
+        self.once(chat, wait, work)
+
+    def page(self, chat, start, mid=None):
+        items = self.chats[chat]["items"]
+        nums = [(str(i + 1), f"l:{i}") for i in range(start, min(start + PAGE, len(items)))]
+        nav = [("← Назад", f"p:{start - PAGE}")] if start else []
+        nav += [("Ещё лоты →", f"p:{start + PAGE}")] if start + PAGE < len(items) else []
+        self.say(chat, listing(items, start), [nums, *([nav] if nav else []), *AGAIN], mid)
+
+    def open(self, chat, i, mid=None):
+        x = self.chats[chat]["items"][i]
+        self.say(chat, card(i + 1, x), [*([[("Показать условия", f"t:{x['id']}")]] if x["can_analyse"] else []),
+                                        [("Открыть на goszakup", x["url"])], [("← К списку", f"p:{i // PAGE * PAGE}")]], mid)
 
 
 def setup(url=""):
