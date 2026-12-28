@@ -18,20 +18,20 @@
     <button role="tab" id="t-digest" aria-controls="p-digest" data-t="tab_digest"></button>
     <button role="tab" id="t-lot" aria-controls="p-lot" data-t="tab_lot"></button>
     <button role="tab" id="t-check" aria-controls="p-check" data-t="tab_check"></button>
-    <button role="tab" id="t-trace" aria-controls="p-trace" data-t="tab_trace"></button>
   </div>
-  <button class="lang" id="lang" type="button"></button>
 </header>
 
 <main>
-  <section id="p-digest" role="tabpanel" aria-labelledby="t-digest" class="split">
-    <form id="profile" class="side" novalidate>
+  <section id="p-digest" role="tabpanel" aria-labelledby="t-digest" hidden>
+    <h1 data-t="h_digest"></h1>
+    <p class="lead" data-t="lead_digest"></p>
+    <div class="split">
+    <form id="profile" class="box" novalidate>
       <h2 data-t="profile"></h2>
       <p class="hint" data-t="profile_hint"></p>
-      <label><span data-t="services"></span><textarea name="services" rows="4" maxlength="1500"></textarea></label>
+      <label><span data-t="services"></span><textarea name="services" rows="5" maxlength="1500"></textarea></label>
       <fieldset><legend data-t="industries"></legend><div id="industries" class="checks"></div></fieldset>
       <fieldset><legend data-t="home"></legend><div id="home" class="chips"></div></fieldset>
-      <fieldset><legend data-t="travel"></legend><div id="travel" class="chips"></div></fieldset>
       <div class="pair">
         <label><span data-t="amount_min"></span><input name="amount_min" inputmode="numeric" autocomplete="off"></label>
         <label><span data-t="amount_max"></span><input name="amount_max" inputmode="numeric" autocomplete="off"></label>
@@ -39,8 +39,7 @@
       <button class="primary" data-t="find"></button>
     </form>
     <div class="main">
-      <h1 data-t="h_digest"></h1>
-      <div id="funnel" class="funnel" aria-live="polite"></div>
+      <h2 id="found" class="found" aria-live="polite"></h2>
       <div id="bar" class="bar" hidden>
         <span data-t="sort"></span>
         <div class="seg" id="sort">
@@ -53,12 +52,13 @@
       <ul id="lots" class="lots"></ul>
       <button id="skipped" class="quiet" type="button" hidden></button>
     </div>
+    </div>
   </section>
 
   <section id="p-lot" role="tabpanel" aria-labelledby="t-lot" class="narrow" hidden>
     <h1 data-t="h_lot"></h1>
     <p class="lead" data-t="lead_lot"></p>
-    <form id="analyse" novalidate>
+    <form id="analyse" class="box" novalidate>
       <label><span data-t="lot"></span><select name="lot"></select></label>
       <label class="drop"><input type="file" name="file" accept=".pdf,.docx,.txt"><span id="file-name"></span></label>
       <button class="primary" data-t="analyse"></button>
@@ -70,7 +70,7 @@
   <section id="p-check" role="tabpanel" aria-labelledby="t-check" class="narrow" hidden>
     <h1 data-t="h_check"></h1>
     <p class="lead" data-t="lead_check"></p>
-    <form id="check" class="inline" novalidate>
+    <form id="check" class="box inline" novalidate>
       <label><span data-t="bin"></span><input name="bin" inputmode="numeric" maxlength="20" autocomplete="off"></label>
       <button class="primary" data-t="check"></button>
     </form>
@@ -78,14 +78,14 @@
     <div id="check-out" class="out"></div>
   </section>
 
-  <section id="p-trace" role="tabpanel" aria-labelledby="t-trace" class="narrow" hidden>
+  <section id="p-trace" class="narrow" hidden>
     <h1 data-t="h_trace"></h1>
     <p class="lead" data-t="lead_trace"></p>
     <p id="trace-msg" class="msg" role="status"></p>
-    <div class="scroll"><table id="trace"></table></div>
+    <div class="scroll box"><table id="trace"></table></div>
   </section>
 </main>
-<footer data-t="legal"></footer>
+<footer><p data-t="legal"></p><a href="#trace" data-t="tab_trace"></a></footer>
 <script src="/static/app.js" type="module"></script>
 </body>
 </html>

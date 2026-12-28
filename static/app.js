@@ -1,32 +1,32 @@
 const T = {
   ru: {
-    tab_digest: "Подборка", tab_lot: "Разбор", tab_check: "Проверка", tab_trace: "Журнал",
-    profile: "Ваша компания", profile_hint: "Сейчас заполнен вымышленный пример. Впишите свои данные.",
-    services: "Что вы делаете, через запятую", industries: "Отрасль", home: "Работаете в регионах", travel: "Готовы выезжать",
+    tab_digest: "Найти лоты", tab_lot: "Разобрать лот", tab_check: "Проверить компанию", tab_trace: "Как ИИ принимал решения",
+    profile: "Ваша компания", profile_hint: "Здесь пример. Замените его своими данными.",
+    services: "Чем занимаетесь", industries: "Отрасль", home: "Где работаете",
     add: "Добавить регион", amount_min: "Сумма от, ₸", amount_max: "Сумма до, ₸", find: "Подобрать лоты",
-    h_digest: "Лоты госзакупок под вашу компанию", seen: "просмотрено", fit: "вашей отрасли", go: "смотреть первыми",
+    h_digest: "Госзакупки, которые подходят вашей компании", lead_digest: "Расскажите, чем занимаетесь. Мы отберём лоты и подскажем, что проверить до подачи заявки.",
+    found: "Подходят", found_of: "из", of_lots: "лотов",
     sort: "Сначала", by_score: "подходящие", by_deadline: "срочные", by_amount: "крупные",
-    v_first: "Смотреть первым", v_check: "Проверить", v_weak: "Слабое совпадение", v_skip: "Не подходит",
-    working: "Агенты оценивают лоты. Обычно это 5-20 секунд.", none: "Подходящих лотов нет. Добавьте регион или расширьте суммы.",
-    left: n => `Не обработано лотов: ${n}. Запустите ещё раз, готовое не пересчитывается.`,
+    v_first: "Подходит", v_check: "Возможно подходит", v_weak: "Скорее не подходит", v_skip: "Не подходит", points: n => `${n} из 100`,
+    working: "Подбираем лоты. Обычно это 5-20 секунд.", none: "Подходящих лотов нет. Добавьте регион или расширьте суммы.",
+    left: n => `Не успели проверить лотов: ${n}. Нажмите «Подобрать лоты» ещё раз.`,
     collected: d => `Лоты собраны ${d}.`, show_skip: n => `Показать неподходящие: ${n}`, hide_skip: "Скрыть неподходящие",
     no_region: "регион не указан", no_amount: "сумма не указана", no_due: "срок на портале", closed: "приём закрыт",
     due_h: n => `осталось ${n} ч`, due_d: d => `до ${d}`,
-    why: "Почему такая оценка", missing: "Проверить до подачи", risks: "Риски", to_lot: "Разобрать условия", portal: "Открыть на портале",
-    h_lot: "Что требует заказчик", lead_lot: "Один агент выписывает условия, второй сверяет каждое с текстом. Без цитаты из документа условие не показываем.",
-    lot: "Лот", no_lot: "Без лота, только файл", drop: "Техзадание, если есть: PDF, DOCX или TXT до 10 МБ", analyse: "Разобрать",
-    analysing: "Агент читает документ, критик сверяет цитаты.", manual: "Не подтвердилось, проверьте сами", absent: "В документе не найдено",
-    absent_note: "Требование может быть в техзадании на портале.", critic_off: "Критик не ответил. Проверено только, что цитаты есть в документе.",
+    why: "Почему", missing: "Проверьте до подачи", risks: "Чем рискуете", to_lot: "Показать условия", portal: "Открыть на goszakup",
+    h_lot: "Что требует заказчик", lead_lot: "Выберите лот или приложите техзадание. Мы выпишем условия и к каждому покажем цитату из документа.",
+    lot: "Лот", no_lot: "Без лота, только файл", drop: "Приложить техзадание: PDF, DOCX или TXT до 10 МБ", analyse: "Показать условия",
+    analysing: "Читаем документ и сверяем цитаты.", manual: "Не смогли подтвердить, проверьте сами", absent: "Об этом в документе не сказано",
+    absent_note: "Требование может быть в техзадании на портале.", critic_off: "Вторая проверка не сработала. Сверьте условия с документом.",
     cut: "Документ длинный, разобрано начало.", card_off: "Карточка с портала недоступна, разобран только файл.", until: "Приём заявок до",
-    made: (m, n) => `Модели: ${m}. Проходов: ${n}.`,
     k_licence: "Лицензия или допуск", k_experience: "Опыт", k_staff: "Персонал", k_equipment: "Оборудование", k_term: "Срок", k_place: "Место",
     k_payment: "Оплата и аванс", k_security: "Обеспечение", k_penalty: "Штраф", k_document: "Документ", k_scope: "Объём работ", k_other: "Прочее",
-    h_check: "Можно ли работать с этой компанией", lead_check: "Ищем компанию в двух реестрах недобросовестных участников закупок.",
-    bin: "БИН, 12 цифр", check: "Проверить", checking: "Запрашиваем реестры.",
+    h_check: "Надёжна ли эта компания", lead_check: "Введите БИН. Проверим, нет ли компании в реестрах недобросовестных участников закупок.",
+    bin: "БИН, 12 цифр", check: "Проверить", checking: "Проверяем реестры. Это может занять до 40 секунд.",
     s_listed: "Есть в реестре", s_clear: "В реестрах не найдена", s_unknown: "Автоматически проверить не удалось",
     r_none: "записей нет", r_fail: "портал не ответил нашему серверу", r_open: "Проверить на портале", r_rec: "запись",
     wins: (n, s) => `Побед в нашей выборке: ${n}, на ${s}.`, check_note: d => `Проверено ${d}. Руководителя и учредителей проверяйте отдельно.`,
-    h_trace: "Кто что решил", lead_trace: "Последние 60 решений агентов: какая модель отвечала и сколько это заняло.",
+    h_trace: "Как ИИ принимал решения", lead_trace: "Последние 60 решений: какой агент, по какому лоту и какой моделью.",
     c_agent: "Агент", c_lot: "Лот", c_status: "Результат", c_model: "Модель", c_ms: "Время, мс", ok: "готово", fail: "сбой", saved: "из сохранённого набора", empty: "Решений пока нет.",
     a_classifier: "Классификатор", a_scorer: "Оценщик", a_extractor: "Экстрактор", a_critic: "Критик",
     legal: "Это подсказка, а не юридическое заключение. Заявку подписывает и подаёт компания. Не загружайте документы с персональными данными.",
@@ -37,13 +37,14 @@ const T = {
     e_bin: "В БИН должно быть 12 цифр.", e_net: "Нет связи с сервером. Повторите через минуту.",
   },
   en: {
-    tab_digest: "Tenders", tab_lot: "Review", tab_check: "Check", tab_trace: "Log",
+    tab_digest: "Find tenders", tab_lot: "Review a tender", tab_check: "Check a company", tab_trace: "How the AI decided",
     profile: "Your company", profile_hint: "A fictional example is filled in. Replace it with your own details.",
-    services: "What you do, separated by commas", industries: "Industry", home: "Regions you work in", travel: "Will travel to",
+    services: "What you do, separated by commas", industries: "Industry", home: "Regions you work in",
     add: "Add a region", amount_min: "Amount from, ₸", amount_max: "Amount to, ₸", find: "Find tenders",
-    h_digest: "Kazakhstan public tenders that fit your company", seen: "reviewed", fit: "in your industry", go: "to look at first",
+    h_digest: "Kazakhstan public tenders that fit your company", lead_digest: "Tell us what you do. We pick tenders and show what to check before bidding.",
+    found: "Good fit:", found_of: "of", of_lots: "tenders",
     sort: "First", by_score: "best fit", by_deadline: "urgent", by_amount: "largest",
-    v_first: "Look at first", v_check: "Check", v_weak: "Weak match", v_skip: "Not a fit",
+    v_first: "Good fit", v_check: "Possible fit", v_weak: "Unlikely fit", v_skip: "Not a fit", points: n => `${n} of 100`,
     working: "Agents are scoring tenders. This usually takes 5-20 seconds.", none: "No matching tenders. Add a region or widen the amounts.",
     left: n => `Not processed: ${n}. Run again, finished ones are kept.`,
     collected: d => `Tenders collected ${d}. Tender texts are in Russian, as published.`, show_skip: n => `Show ${n} that do not fit`, hide_skip: "Hide those that do not fit",
@@ -55,7 +56,6 @@ const T = {
     analysing: "One agent is reading, the critic is checking quotes.", manual: "Not confirmed, check yourself", absent: "Not found in the document",
     absent_note: "The requirement may be in the specification on the portal.", critic_off: "The critic did not answer. Only the presence of quotes was checked.",
     cut: "The document is long, only the beginning was read.", card_off: "The portal card is unavailable, only the file was read.", until: "Bids accepted until",
-    made: (m, n) => `Models: ${m}. Passes: ${n}.`,
     k_licence: "Licence or permit", k_experience: "Experience", k_staff: "Staff", k_equipment: "Equipment", k_term: "Term", k_place: "Place",
     k_payment: "Payment and advance", k_security: "Security deposit", k_penalty: "Penalty", k_document: "Document", k_scope: "Scope", k_other: "Other",
     h_check: "Is this company safe to work with", lead_check: "We look it up in two registers of unfair procurement participants.",
@@ -77,12 +77,11 @@ const T = {
 const INDUSTRY_EN = { low_current: "Alarm and video systems", water: "Water and sewerage", gas: "Gas supply" };
 const $ = s => document.querySelector(s);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-let lang = "ru";
-try { lang = localStorage.getItem("lang") || (navigator.language.match(/^(ru|kk)/) ? "ru" : "en"); } catch {}
-if (!T[lang]) lang = "ru";
+const lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ru";     // английский только по ссылке ?lang=en
 const t = k => T[lang][k] ?? k;
 let meta, digest, review, checked, sortBy = "score", showSkip = false;
-const region = { home: [], travel: [] }, opened = new Set();
+let regions = [];
+const opened = new Set();
 
 /** Тексты лотов и ответы моделей чужие, поэтому только textContent, без innerHTML. */
 function el(tag, props = {}, ...kids) {
@@ -118,14 +117,15 @@ async function submit(form, msg, waiting, work) {
 // Вкладки: подсветка едет к выбранной, меняя место и ширину
 const tabs = [...document.querySelectorAll("[role=tab]")];
 function movePill() {
-  const a = tabs.find(x => x.ariaSelected === "true"); if (!a) return;
-  const p = $(".pill"); p.style.width = a.offsetWidth + "px"; p.style.transform = `translateX(${a.offsetLeft}px)`;
+  const a = tabs.find(x => x.ariaSelected === "true"), p = $(".pill"); p.hidden = !a; if (!a) return;
+  p.style.width = a.offsetWidth + "px"; p.style.transform = `translateX(${a.offsetLeft}px)`;
 }
 function openTab(id, focus) {
-  if (!tabs.some(b => b.id === "t-" + id)) id = "digest";
+  if (!["digest", "lot", "check", "trace"].includes(id)) id = "digest";
+  $("#p-trace").hidden = id !== "trace";
   for (const b of tabs) {
     const on = b.id === "t-" + id;
-    b.ariaSelected = String(on); b.tabIndex = on ? 0 : -1; $("#p-" + b.id.slice(2)).hidden = !on;
+    b.ariaSelected = String(on); b.tabIndex = on || (id === "trace" && b === tabs[0]) ? 0 : -1; $("#p-" + b.id.slice(2)).hidden = !on;
     if (on && focus) b.focus();
   }
   movePill(); history.replaceState(null, "", "#" + id);
@@ -138,6 +138,7 @@ tabs.forEach((b, i) => {
     if (step) openTab(tabs[(i + step + tabs.length) % tabs.length].id.slice(2), true);
   };
 });
+addEventListener("hashchange", () => { openTab(location.hash.slice(1)); scrollTo(0, 0); });
 new ResizeObserver(movePill).observe($(".tabs"));
 
 /** Число досчитывается до значения; новый запуск продолжает с того, что видно сейчас. */
@@ -154,16 +155,14 @@ function count(e, to) {
 }
 
 function drawRegions() {
-  for (const k of ["home", "travel"]) {
-    const free = meta.regions.filter(r => !region.home.includes(r) && !region.travel.includes(r));
-    const add = el("select", { ariaLabel: t(k) + ": " + t("add") }, el("option", { value: "" }, t("add")), ...free.map(r => el("option", { value: r }, r)));
-    add.onchange = () => { if (add.value) { region[k].push(add.value); drawRegions(); $("#" + k + " select").focus(); } };
-    $("#" + k).replaceChildren(...region[k].map(r => {
-      const b = el("button", { type: "button", ariaLabel: `${r}, ${lang === "ru" ? "убрать" : "remove"}` }, r);
-      b.onclick = () => { region[k] = region[k].filter(x => x !== r); drawRegions(); $("#" + k + " select").focus(); };
-      return b;
-    }), add);
-  }
+  const add = el("select", { ariaLabel: t("add") }, el("option", { value: "" }, t("add")), ...meta.regions.filter(r => !regions.includes(r)).map(r => el("option", { value: r }, r)));
+  const redraw = list => { regions = list; drawRegions(); $("#home select").focus(); };
+  add.onchange = () => { if (add.value) redraw([...regions, add.value]); };
+  $("#home").replaceChildren(...regions.map(r => {
+    const b = el("button", { type: "button", ariaLabel: `${r}, ${lang === "ru" ? "убрать" : "remove"}` }, r);
+    b.onclick = () => redraw(regions.filter(x => x !== r));
+    return b;
+  }), add);
 }
 
 function due(x) {
@@ -178,9 +177,8 @@ const list = (title, items) => items.length ? el("div", {}, el("h3", {}, title),
 function lotRow(x) {
   const id = "m-" + x.id, open = opened.has(x.id);
   const row = el("button", { type: "button", className: "row", ariaExpanded: String(open), "aria-controls": id },
-    el("span", { className: "score" }, String(x.score)),
-    el("span", {}, el("span", { className: "name" }, x.name), el("div", { className: "meta" },
-      el("span", { className: "verdict" }, t("v_" + x.verdict)), " · " + (x.region || t("no_region")))),
+    el("span", {}, el("span", { className: "tag" }, t("v_" + x.verdict)), el("span", { className: "points" }, t("points")(x.score)),
+      el("span", { className: "name" }, x.name), el("span", { className: "meta" }, x.region || t("no_region"))),
     el("span", { className: "sum" }, money(x.amount), due(x)));
   const review = el("button", { type: "button", className: "primary" }, t("to_lot"));
   review.onclick = () => { $("#analyse").lot.value = x.id; openTab("lot"); scrollTo(0, 0); $("#analyse").requestSubmit(); };
@@ -215,22 +213,23 @@ function drawLots() {
   const b = $("#skipped"); b.hidden = !skip.length; b.textContent = showSkip ? t("hide_skip") : t("show_skip")(skip.length);
   say("#digest-msg", [good.length ? "" : t("none"), digest.left ? t("left")(digest.left) : "", digest.collected ? t("collected")(day(almaty(digest.collected + " 12:00:00"))) : ""].filter(Boolean).join(" "));
 }
-function drawFunnel() {
-  const f = $("#funnel");
-  if (!f.children.length) f.append(...["seen", "fit", "go"].map(k => el("div", { className: k }, el("b", {}, "0"), el("span"))));
-  const n = { seen: digest.seen, fit: digest.fit, go: digest.items.filter(x => x.verdict === "first").length };
-  for (const k in n) { const d = f.querySelector("." + k); count(d.firstChild, n[k]); d.lastChild.textContent = t(k); }
+function drawFound() {
+  const h = $("#found"), good = digest.items.filter(x => x.verdict === "first" || x.verdict === "check").length;
+  if (!h.children.length) h.append(t("found") + " ", el("b", {}, "0"), ` ${t("found_of")} `, el("b", {}, "0"), " " + t("of_lots"));
+  const [a, b] = h.querySelectorAll("b"); count(a, good); count(b, digest.seen);
 }
 
 $("#profile").onsubmit = e => {
   e.preventDefault(); const f = e.target, num = v => Number(String(v).replace(/[^\d]/g, "")) || 0;
+  const again = !!digest;
   submit(f, "#digest-msg", t("working"), async () => {
     if (!digest) $("#lots").replaceChildren(...[1, 2, 3, 4].map(() => el("li", { className: "wait" }, el("i"), el("i"))));
     try {
       digest = await api("digest", post({ services: f.services.value, industries: [...f.querySelectorAll("#industries input:checked")].map(i => i.value),
-        home: region.home, travel: region.travel, amount_min: num(f.amount_min.value), amount_max: num(f.amount_max.value) || 1e12 }));
+        home: regions, amount_min: num(f.amount_min.value), amount_max: num(f.amount_max.value) || 1e12 }));
     } catch (err) { if (!digest) $("#lots").replaceChildren(); throw err; }
-    drawFunnel(); drawLots();
+    drawFound(); drawLots();
+    if (again && matchMedia("(max-width: 900px)").matches) $("#found").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
   });
 };
 for (const n of ["amount_min", "amount_max"]) $("#profile")[n].onblur = e => {
@@ -269,7 +268,6 @@ function drawReview() {
     facts.length ? el("div", { className: "facts" }, ...facts) : null,
     list(t("manual"), r.manual.map(f => f.text)),
     r.absent.length ? el("div", {}, el("h3", {}, t("absent")), el("p", {}, r.absent.map(k => t("k_" + k)).join(", ") + ". " + t("absent_note"))) : null,
-    el("p", { className: "note" }, t("made")([...new Set(Object.values(r.models))].join(", "), r.attempts)),
   ].filter(Boolean));
 }
 
@@ -306,24 +304,13 @@ function drawForms() {
   if (cur) s.value = cur;
   drawRegions(); drawFile();
 }
-function setLang(l) {
-  lang = l; try { localStorage.setItem("lang", l); } catch {}
-  document.documentElement.lang = l;
-  for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
-  $("#lang").textContent = l === "ru" ? "English" : "Русский"; $("#lang").lang = l === "ru" ? "en" : "ru";
-  if (meta) drawForms(); else drawFile();
-  if (digest) { drawFunnel(); drawLots(); }
-  if (review) drawReview(); if (checked) drawCheck();
-  if (!$("#p-trace").hidden) loadTrace();
-  movePill();
-}
-$("#lang").onclick = () => setLang(lang === "ru" ? "en" : "ru");
-
-openTab(location.hash.slice(1) || "digest"); setLang(lang); document.fonts?.ready.then(movePill);
+document.documentElement.lang = lang;
+for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
+openTab(location.hash.slice(1) || "digest"); drawFile(); document.fonts?.ready.then(movePill);
 try {
   meta = await api("state");
   const f = $("#profile"), d = meta.demo;
-  f.services.value = d.services; region.home = [...d.home]; region.travel = [...d.travel];
+  f.services.value = d.services; regions = [...d.home];
   for (const n of ["amount_min", "amount_max"]) f[n].value = new Intl.NumberFormat("ru-RU").format(d[n]);
   drawForms(); f.requestSubmit();
 } catch (e) { say("#digest-msg", e.message, true); }

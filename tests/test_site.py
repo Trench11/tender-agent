@@ -64,6 +64,9 @@ class SiteTests(unittest.TestCase):
         self.assertFalse([x for x in con.execute("SELECT decision FROM trace") if "секретный" in (x[0] or "")])
         con.close()
 
+    def test_health_answers_head(self):
+        self.assertEqual(self.c.head("/healthz").status_code, 200)
+
     def test_headers(self):
         self.assertIn("default-src 'self'", self.c.get("/").headers["content-security-policy"])
 

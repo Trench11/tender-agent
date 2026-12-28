@@ -7,6 +7,16 @@ import requests
 from details import OLD, clean, polite
 
 PORTAL_DOWN = (requests.ConnectionError, requests.Timeout)
+TRIES = 3       # связь с порталом бывает нестабильной
+
+
+def patient(fetch, *args, **kw):
+    for left in range(TRIES - 1, -1, -1):
+        try:
+            return fetch(*args, **kw)
+        except PORTAL_DOWN:
+            if not left:
+                raise
 
 REGISTRIES = {"rnu": "Реестр недобросовестных участников госзакупок",
               "rnu_quasi": "Реестр недобросовестных участников закупок (квазигоссектор)"}
@@ -38,7 +48,7 @@ def check(bin_: str, con=None, fetch=polite) -> dict:
             registries[title] = None
             continue
         try:
-            registries[title] = parse(fetch("GET", f"{OLD}/ru/registry/{key}", params={"filter[biin]": bin_}), bin_)
+            registries[title] = parse(patient(fetch, "GET", f"{OLD}/ru/registry/{key}", params={"filter[biin]": bin_}), bin_)
         except requests.RequestException as e:
             registries[title], down = None, isinstance(e, PORTAL_DOWN)
     values = list(registries.values())

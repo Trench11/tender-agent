@@ -142,7 +142,6 @@ def state():
         usable = [l for l in lots if not HOSTED or l["lot_number"] in cards]
         return {"industries": [{"id": k, "title": v["title"]} for k, v in INDUSTRIES.items()], "regions": scorer.REGIONS,
                 "demo": {"services": ", ".join(DEMO["services"]), "industries": DEMO["industries"], "home": DEMO["home_regions"],
-                         "travel": [r for r in DEMO["work_regions"] if r not in DEMO["home_regions"]],
                          "amount_min": DEMO["amount_min"], "amount_max": DEMO["amount_max"]},
                 "lots": [{"id": l["lot_number"], "name": l["announce_name"], "amount": l["amount"]} for l in usable]}
     finally:
@@ -264,6 +263,12 @@ def show_trace():
                 for r in con.execute("SELECT * FROM trace ORDER BY id DESC LIMIT 60")]
     finally:
         con.close()
+
+
+@app.api_route("/healthz", methods=["GET", "HEAD"])
+def health():
+    """Для внешнего пинга, чтобы бесплатный сервер не засыпал. Базу и модели не трогает."""
+    return {"ok": True}
 
 
 @app.get("/")
