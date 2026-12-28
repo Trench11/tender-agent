@@ -25,7 +25,7 @@ copy .env.example .env      (add at least one key)
 .venv\Scripts\python app.py
 ```
 
-Daily digest: `python collector.py`, then `python pipeline.py --telegram`. Tests: `python -m unittest discover tests`.
+Daily digest: `python collector.py`, then `python pipeline.py --telegram`. Tests: `pip install httpx`, then `python -m unittest discover tests`.
 
 ## Settings
 
@@ -33,7 +33,7 @@ Daily digest: `python collector.py`, then `python pipeline.py --telegram`. Tests
 
 ## Deploy on Render (free plan)
 
-New Web Service from this repository. Build command `pip install -r requirements.txt`, start command `python app.py`, instance type Free. Add `GEMINI_API_KEY`, `GEMINI_MODELS` and `GRADIO_ANALYTICS_ENABLED=False` as environment variables. A free service sleeps after 15 minutes without visitors and needs about a minute to wake up.
+New Web Service from this repository. Build command `pip install -r requirements.txt`, start command `python app.py`, instance type Free. Add `GEMINI_API_KEY` and `GEMINI_MODELS` as environment variables. A free service sleeps after 15 minutes without visitors and needs about a minute to wake up.
 
 ## Limits
 
