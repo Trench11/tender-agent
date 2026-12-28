@@ -25,6 +25,7 @@ import documents
 import extractor
 import llm
 import pipeline
+import registry
 import scorer
 import snapshot
 import trace
@@ -171,7 +172,7 @@ def digest(profile: Profile):
             done, _ = pipeline.run_agent(con, run_id, "scorer", f"{scorer.VERSION}:{company['id']}", fit, scorer.BATCH,
                                          paid(lambda b: scorer.judge(b, company)),
                                          lambda l, d: scorer.score(l, cls[l["lot_number"]], d, company, INDUSTRIES), stop, 1)
-            cards, items, checks = saved_cards(con), [], counterparty.saved(con)
+            cards, items = saved_cards(con), []
             for l in fit:
                 s, deadline = done.get(l["lot_number"]), None
                 if not s:
@@ -182,7 +183,7 @@ def digest(profile: Profile):
                               "method": l["method"], "url": l["url"], "deadline": deadline, "score": s["score"],
                               "verdict": VERDICT[s["verdict"]], "region": s["region"], "reason": s["reason"],
                               "work_fit": s["work_fit"], "blockers": s["blockers"], "security": s["security"], "missing": s["missing"], "risks": s["risks"],
-                              "can_analyse": not HOSTED or l["lot_number"] in cards, **customer(con, l["lot_number"], checks)})
+                              "can_analyse": not HOSTED or l["lot_number"] in cards, **customer(con, l["lot_number"])})
             items.sort(key=lambda x: -x["score"])
             return {"collected": max((l["last_seen"] for l in lots), default="")[:10], "seen": len(lots), "fit": len(fit),
                     "left": len(lots) - len(cls) + len(fit) - len(done), "items": items}
@@ -215,7 +216,7 @@ def analyse(lot: str = Form(""), file: UploadFile | None = File(None)):
                     d = details.get(con, row)
                     parts.insert(0, details.as_text(d["card"]))
                     info["deadline"] = d["deadline"]
-                    info.update(customer=row["customer"], **customer(con, lot, counterparty.saved(con)))
+                    info.update(customer=row["customer"], **customer(con, lot))
                 except (requests.RequestException, ValueError):
                     if not file:
                         raise Fail("portal", 502)
@@ -246,18 +247,26 @@ class Name(BaseModel):
 
 @app.post("/api/company")
 def company_by_name(body: Name):
+    if HOSTED:      # портал не отвечает серверу сайта: ищем в копии реестра и среди заказчиков наших лотов
+        con = connect()
+        try:
+            cards = [json.loads(r["card"]) for r in con.execute("SELECT card FROM lot_details")]
+        finally:
+            con.close()
+        known = [(c["БИН заказчика"], c.get("Наименование заказчика", "")) for c in cards if c.get("БИН заказчика")]
+        return {"found": registry.by_name(body.name, known), "copy": registry.copy().get("at")}
     with turn(_portal):
         try:
-            return counterparty.find(body.name.strip())
+            return {"found": counterparty.find(body.name.strip()), "copy": None}
         except (requests.RequestException, ValueError):
             raise Fail("find", 502)
 
 
-def customer(con, lot_number, checks) -> dict:
+def customer(con, lot_number) -> dict:
     """БИН заказчика из карточки лота и готовая проверка. Вводить БИН руками не нужно."""
     row = con.execute("SELECT card FROM lot_details WHERE lot_number=?", (lot_number,)).fetchone()
     b = json.loads(row["card"]).get("БИН заказчика", "") if row else ""
-    return {"customer_bin": b, "customer_check": checks.get(b)}
+    return {"customer_bin": b, "customer_check": registry.status(b)}
 
 
 class Bin(BaseModel):
@@ -269,12 +278,12 @@ def check(body: Bin):
     with turn(_portal):
         con = connect()
         try:
-            r = counterparty.check(body.bin, con)
+            r = counterparty.check(body.bin, con, use_copy=HOSTED)
         except ValueError:
             raise Fail("bin")
         finally:
             con.close()
-    return {"status": r["status"], "at": datetime.now(timezone.utc).isoformat(),
+    return {"status": r["status"], "at": datetime.now(timezone.utc).isoformat(), "copy": registry.copy().get("at") if HOSTED else None,
             "registries": [{"title": t, "found": f, "link": r["links"][t]} for t, f in r["registries"].items()],
             "wins": {"n": len(r["wins"]), "total": sum(w["amount"] or 0 for w in r["wins"])}}
 

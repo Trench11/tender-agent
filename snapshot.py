@@ -11,7 +11,6 @@ from pathlib import Path
 import requests
 
 import classifier
-import counterparty
 import db
 import details
 import pipeline
@@ -56,34 +55,16 @@ def fetch(seconds, only=()):
     print(f"Карточек получено: {done}, осталось без карточки: {len(order) - done}")
 
 
-def check_customers(seconds):
-    """Заказчики из демо-среза: есть ли они в реестрах недобросовестных. «Не удалось» не сохраняем."""
-    con, stop = db.connect(), time.time() + seconds
-    done = counterparty.saved(con)
-    cards = [x["details"]["card"] for x in json.loads(PATH.read_text(encoding="utf-8"))["items"] if x["details"]]
-    todo = [b for b in dict.fromkeys(c.get("БИН заказчика") for c in cards) if b and b not in done]
-    for n, b in enumerate(todo):
-        if time.time() > stop:
-            print("Осталось:", len(todo) - n)
-            break
-        r = counterparty.check(b)
-        print(b, r["status"], flush=True)
-        if r["status"] != "unknown":
-            con.execute("INSERT OR REPLACE INTO customer_checks VALUES (?,?,?)", (b, r["status"], datetime.now().isoformat(timespec="minutes")))
-            con.commit()
-
-
 def build():
     con, company = db.connect(), pipeline.load("demo_company.json")
     trace.init(con)
     ver, now = f"{scorer.VERSION}:{company['id']}", f"{datetime.now():%Y-%m-%d %H:%M:%S}"
     cards = {r["lot_number"]: {"card": json.loads(r["card"]), "deadline": r["deadline"]} for r in con.execute("SELECT * FROM lot_details")}
-    items, checks = [], counterparty.saved(con)
+    items = []
     for lot, c in open_lots(con):
         d, s = cards.get(lot["lot_number"]), trace.last_ok(con, lot["lot_number"], "scorer", ver)
         if c["industry"] == "other" or d and (d["deadline"] or "") > now:
-            items.append({"lot": lot, "classifier": c, "scorer": s, "details": d,
-                          "customer_check": checks.get((d or {"card": {}})["card"].get("БИН заказчика"))})
+            items.append({"lot": lot, "classifier": c, "scorer": s, "details": d})
     # подходящие демо-компании вперёд, внутри - у кого больше времени до конца приёма
     items.sort(key=lambda x: ((x["scorer"] or {}).get("score", 0) >= 60, (x["details"] or {}).get("deadline") or ""), reverse=True)
     left, out = dict(PER_INDUSTRY), []
@@ -103,7 +84,6 @@ def load(con):
     snap = json.loads(PATH.read_text(encoding="utf-8"))
     trace.init(con)
     con.execute(details.SCHEMA)
-    con.execute(counterparty.SCHEMA)
     cols = [r[1] for r in con.execute("PRAGMA table_info(lots)")]
     for x in snap["items"]:
         lot, n = x["lot"], x["lot"]["lot_number"]
@@ -114,16 +94,11 @@ def load(con):
         if x["details"]:
             con.execute("INSERT OR IGNORE INTO lot_details VALUES (?,?,?,?)",
                         (n, json.dumps(x["details"]["card"], ensure_ascii=False), x["details"]["deadline"], snap["built"]))
-            if x.get("customer_check"):
-                con.execute("INSERT OR IGNORE INTO customer_checks VALUES (?,?,?)",
-                            (x["details"]["card"]["БИН заказчика"], x["customer_check"]["status"], x["customer_check"]["at"]))
     con.commit()
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["fetch"]:
         fetch(int(sys.argv[2]) if len(sys.argv) > 2 else 60, sys.argv[3:])
-    elif sys.argv[1:2] == ["check"]:
-        check_customers(int(sys.argv[2]) if len(sys.argv) > 2 else 60)
     else:
         build()

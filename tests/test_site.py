@@ -16,6 +16,7 @@ import app  # noqa: E402
 import db  # noqa: E402
 import llm  # noqa: E402
 import counterparty
+import registry
 
 
 class SiteTests(unittest.TestCase):
@@ -51,12 +52,22 @@ class SiteTests(unittest.TestCase):
         page = '<table id="search-result">' + row("1", "Филиал ТОО Ромашка в Астане", "111111111111", "", "") + row("2", "ТОО Ромашка", "222222222222", "", "") \
             + row("3", "ИП Ромашка", "", "333333333333", "") + "</table>"
         real = counterparty.find
-        with patch("app.counterparty.find", lambda name: real(name, lambda *a, **k: page)):
-            r = self.c.post("/api/company", json={"name": "Ромашка"}).json()
+        with patch("app.HOSTED", False), patch("app.counterparty.find", lambda name: real(name, lambda *a, **k: page)):
+            r = self.c.post("/api/company", json={"name": "Ромашка"}).json()["found"]
         self.assertEqual([x["bin"] for x in r], ["222222222222", "111111111111"])
 
+    def test_hosted_uses_registry_copy(self):
+        data = {"at": "2026-12-28", "rnu": {"111140000001": 'ТОО "Плохой Подрядчик"'}, "rnu_quasi": {}}
+        with patch("app.HOSTED", True), patch("registry._copy", data), patch("requests.request", side_effect=AssertionError("без портала")):
+            found = self.c.post("/api/company", json={"name": "тоо плохой подряд"}).json()
+            self.assertEqual(found["found"][0]["bin"], "111140000001")
+            self.assertEqual(self.c.post("/api/check", json={"bin": "111140000001"}).json()["status"], "listed")
+            self.assertEqual(self.c.post("/api/check", json={"bin": "222240000002"}).json()["status"], "clear")
+            self.assertEqual(self.c.post("/api/check", json={"bin": "931014301516"}).json()["status"], "unknown")
+        self.assertFalse(registry.is_company("931014301516"))
+
     def test_portal_down_is_unknown(self):
-        with patch("requests.request", side_effect=requests.ConnectTimeout()), patch("details.time.sleep"):
+        with patch("app.HOSTED", False), patch("requests.request", side_effect=requests.ConnectTimeout()), patch("details.time.sleep"):
             r = self.c.post("/api/check", json={"bin": "123456789012"}).json()
         self.assertEqual(r["status"], "unknown")
         self.assertIsNone(r["registries"][0]["found"])

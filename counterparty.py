@@ -4,20 +4,12 @@ import re
 
 import requests
 
+import registry
 from details import OLD, clean, polite
 
 PORTAL_DOWN = (requests.ConnectionError, requests.Timeout)
 REGISTRIES = {"rnu": "Реестр недобросовестных участников госзакупок",
               "rnu_quasi": "Реестр недобросовестных участников закупок (квазигоссектор)"}
-
-
-SCHEMA = "CREATE TABLE IF NOT EXISTS customer_checks (bin TEXT PRIMARY KEY, status TEXT, at TEXT)"
-
-
-def saved(con) -> dict:
-    """Проверки заказчиков, сделанные заранее: портал не всегда отвечает серверу сайта."""
-    con.execute(SCHEMA)
-    return {r["bin"]: {"status": r["status"], "at": r["at"]} for r in con.execute("SELECT * FROM customer_checks")}
 
 
 def find(name: str, fetch=polite) -> list:
@@ -51,12 +43,19 @@ def parse(page: str, bin_: str):
     return found
 
 
-def check(bin_: str, con=None, fetch=polite) -> dict:
+def check(bin_: str, con=None, fetch=polite, use_copy=False) -> dict:
     bin_ = re.sub(r"\D", "", bin_ or "")
     if len(bin_) != 12:
         raise ValueError("БИН состоит из 12 цифр")
     registries, down = {}, False
     for key, title in REGISTRIES.items():
+        if use_copy and registry.copy():
+            if not registry.is_company(bin_):       # ИП и людей в копии нет, «не найден» было бы неправдой
+                registries[title] = None
+                continue
+            name = registry.copy()[key].get(bin_)
+            registries[title] = [{"number": "", "name": name, "url": ""}] if name else []
+            continue
         if down:        # портал недоступен: второй раз не ждём
             registries[title] = None
             continue

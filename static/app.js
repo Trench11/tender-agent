@@ -21,10 +21,10 @@ const T = {
     cut: "Документ длинный, разобрано начало.", card_off: "Карточка с портала недоступна, разобран только файл.", until: "Приём заявок до",
     k_licence: "Лицензия или допуск", k_experience: "Опыт", k_staff: "Персонал", k_equipment: "Оборудование", k_term: "Срок", k_place: "Место",
     k_payment: "Оплата и аванс", k_security: "Обеспечение", k_penalty: "Штраф", k_document: "Документ", k_scope: "Объём работ", k_other: "Прочее",
-    h_check: "Надёжна ли эта компания", lead_check: "Напишите название, БИН найдём сами. Проверим, нет ли компании в реестрах недобросовестных участников закупок.",
-    bin: "Название компании или БИН", pick: "Выберите компанию:", not_found: "Компания не найдена. Попробуйте часть названия или БИН. ИП по названию не ищем.", finding: "Ищем компанию на портале.", customer: "Заказчик", bin_is: b => `БИН ${b}`, cc_clear: d => `Нет в реестрах недобросовестных, проверено ${d}.`, cc_listed: d => `Есть в реестре недобросовестных, проверено ${d}.`, cc_go: "Проверить сейчас", check: "Проверить", checking: "Проверяем реестры. Это может занять до 20 секунд.",
+    h_check: "Надёжна ли эта компания", lead_check: "Напишите название, без БИН. Проверим, нет ли компании в реестрах недобросовестных участников закупок.",
+    bin: "Название компании или БИН", pick: "Выберите компанию:", not_found: "Компания не найдена. Попробуйте часть названия или БИН. ИП по названию не ищем.", finding: "Ищем компанию.", not_listed: d => `Компаний с таким названием в реестрах недобросовестных нет, данные на ${d}. Проверьте написание. Для точной проверки введите БИН.`, copy_note: d => `Сверено с копией реестров на ${d}, записи за последние 24 месяца. Свежие данные смотрите на портале. Руководителя и учредителей проверяйте отдельно.`, customer: "Заказчик", bin_is: b => `БИН ${b}`, cc_clear: d => `Нет в реестрах недобросовестных, проверено ${d}.`, cc_listed: d => `Есть в реестре недобросовестных, проверено ${d}.`, cc_go: "Проверить сейчас", check: "Проверить", checking: "Проверяем реестры. Это может занять до 20 секунд.",
     s_listed: "Есть в реестре", s_clear: "В реестрах не найдена", s_unknown: "Автоматически проверить не удалось",
-    r_none: "записей нет", r_fail: "портал не ответил нашему серверу", r_open: "Проверить на портале", r_rec: "запись",
+    r_none: "записей нет", r_fail: "здесь автоматически проверить нельзя", r_open: "Проверить на портале", r_rec: "запись",
     wins: (n, s) => `Побед в нашей выборке: ${n}, на ${s}.`, check_note: d => `Проверено ${d}. Руководителя и учредителей проверяйте отдельно.`,
     h_trace: "Как ИИ принимал решения", lead_trace: "Последние 60 решений: какой агент, по какому лоту и какой моделью.",
     c_agent: "Агент", c_lot: "Лот", c_status: "Результат", c_model: "Модель", c_ms: "Время, мс", ok: "готово", fail: "сбой", saved: "из сохранённого набора", empty: "Решений пока нет.",
@@ -59,9 +59,9 @@ const T = {
     k_licence: "Licence or permit", k_experience: "Experience", k_staff: "Staff", k_equipment: "Equipment", k_term: "Term", k_place: "Place",
     k_payment: "Payment and advance", k_security: "Security deposit", k_penalty: "Penalty", k_document: "Document", k_scope: "Scope", k_other: "Other",
     h_check: "Is this company safe to work with", lead_check: "Type a name, we find the BIN. Then we look the company up in two registers of unfair procurement participants.",
-    bin: "Company name or BIN", pick: "Choose the company:", not_found: "No company found. Try part of the name or the BIN.", finding: "Looking for the company on the portal.", customer: "Buyer", bin_is: b => `BIN ${b}`, cc_clear: d => `Not in the registers of unfair participants, checked ${d}.`, cc_listed: d => `Listed in a register of unfair participants, checked ${d}.`, cc_go: "Check now", check: "Check", checking: "Asking the registers.",
+    bin: "Company name or BIN", pick: "Choose the company:", not_found: "No company found. Try part of the name or the BIN.", finding: "Looking for the company.", not_listed: d => `No company with this name in the registers as of ${d}. Check the spelling. For an exact check type the BIN.`, copy_note: d => `Checked against a copy of the registers from ${d}, entries of the last 24 months. See the portal for current data. Check the director and founders separately.`, customer: "Buyer", bin_is: b => `BIN ${b}`, cc_clear: d => `Not in the registers of unfair participants, checked ${d}.`, cc_listed: d => `Listed in a register of unfair participants, checked ${d}.`, cc_go: "Check now", check: "Check", checking: "Asking the registers.",
     s_listed: "Listed in a register", s_clear: "Not found in the registers", s_unknown: "Could not check automatically",
-    r_none: "no records", r_fail: "the portal did not answer our server", r_open: "Check on the portal", r_rec: "record",
+    r_none: "no records", r_fail: "cannot be checked automatically here", r_open: "Check on the portal", r_rec: "record",
     wins: (n, s) => `Wins in our sample: ${n}, worth ${s}.`, check_note: d => `Checked ${d}. Check the director and founders separately.`,
     h_trace: "Who decided what", lead_trace: "The last 60 agent decisions: which model answered and how long it took.",
     c_agent: "Agent", c_lot: "Tender", c_status: "Result", c_model: "Model", c_ms: "Time, ms", ok: "done", fail: "failed", saved: "from the saved set", empty: "No decisions yet.",
@@ -181,7 +181,7 @@ function customer(x) {
   go.onclick = () => { openTab("check"); scrollTo(0, 0); $("#check").bin.value = x.customer_bin; runCheck(x.customer_bin, x.customer); };
   const c = x.customer_check;
   return el("div", {}, el("h3", {}, t("customer")), el("p", {}, x.customer + (x.customer_bin ? ", " + t("bin_is")(x.customer_bin) : "")),
-    el("p", { className: "meta" }, c ? t("cc_" + c.status)(day(almaty(c.at.replace("T", " ")))) + " " : "", x.customer_bin ? go : null));
+    el("p", { className: "meta" }, c ? t("cc_" + c.status)(day(almaty(c.at + " 12:00:00"))) + " " : "", x.customer_bin ? go : null));
 }
 
 function lotRow(x) {
@@ -288,8 +288,8 @@ $("#check").onsubmit = e => {
   if (q.length < 3) return say("#check-msg", t("e_short"), true);
   submit(e.target, "#check-msg", t("finding"), async () => {
     checked = null; $("#check-out").replaceChildren(); $("#companies").replaceChildren();
-    const found = await api("company", post({ name: q }));
-    say("#check-msg", t(found.length ? "pick" : "not_found"));
+    const { found, copy } = await api("company", post({ name: q }));
+    say("#check-msg", found.length ? t("pick") : copy ? t("not_listed")(day(almaty(copy + " 12:00:00"))) : t("not_found"));
     $("#companies").replaceChildren(...found.map(c => {
       const b = el("button", { type: "button" }, `${c.name}, ${t("bin_is")(c.bin)}`);
       b.onclick = () => runCheck(c.bin, c.name);
@@ -307,8 +307,8 @@ function drawCheck() {
   const c = checked;
   $("#check-out").replaceChildren(el("div", { className: "in" }, el("p", {}, (c.name ? c.name + ", " : "") + t("bin_is")(c.bin)), el("p", { className: "state " + c.status }, t("s_" + c.status))),
     el("ul", {}, ...c.registries.map(r => el("li", {}, r.title + ": ",
-      ...(r.found === null ? [t("r_fail") + ". "] : r.found.length ? r.found.map(x => `${x.name}, ${t("r_rec")} ${x.number}. `) : [t("r_none") + ". "]), link(r.link, t("r_open"))))),
-    el("p", { className: "note" }, (c.wins.n ? t("wins")(c.wins.n, money(c.wins.total)) + " " : "") + t("check_note")(moment(new Date(c.at)))));
+      ...(r.found === null ? [t("r_fail") + ". "] : r.found.length ? r.found.map(x => `${x.name}, ${x.number ? t("r_rec") + " " + x.number : t("r_rec")}. `) : [t("r_none") + ". "]), link(r.link, t("r_open"))))),
+    el("p", { className: "note" }, (c.wins.n ? t("wins")(c.wins.n, money(c.wins.total)) + " " : "") + (c.copy ? t("copy_note")(day(almaty(c.copy + " 12:00:00"))) : t("check_note")(moment(new Date(c.at))))));
 }
 
 async function loadTrace() {
