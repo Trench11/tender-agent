@@ -75,7 +75,7 @@ def as_text(card: dict) -> str:
 
 def region(card: dict, regions: list[str]):
     """Регион из места оказания услуги: точнее, чем догадка модели по названию заказчика."""
-    place = card.get("Место поставки товара, КАТО", "").lower().replace("г. ", "г.")
+    place = card.get("Место поставки товара, КАТО", "").lower().replace("г. ", "г.").replace("область абай", "абайская область")
     for r in regions:
         if r.startswith("г. ") and re.search(rf"\d,?\s*{re.escape(r.lower().replace('г. ', 'г.'))}", place):
             return r
