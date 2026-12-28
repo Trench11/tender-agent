@@ -74,7 +74,7 @@ const T = {
     e_bin: "A BIN has 12 digits.", e_net: "No connection to the server. Try again in a minute.",
   },
 };
-const INDUSTRY_EN = { low_current: "Alarm and video systems", water: "Water and sewerage", gas: "Gas supply" };
+const INDUSTRY_EN = { low_current: "Alarm and video systems", water: "Water and sewerage", gas: "Gas supply", hvac: "Heating and ventilation", electrical: "Electrical work" };
 const $ = s => document.querySelector(s);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ru";     // английский только по ссылке ?lang=en

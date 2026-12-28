@@ -18,7 +18,7 @@ import scorer
 import trace
 
 PATH = Path(__file__).parent / "demo" / "snapshot.json"
-PER_INDUSTRY = {"low_current": 21, "gas": 10, "water": 10, "other": 4}     # всего не больше app.MAX_LOTS
+PER_INDUSTRY = {"low_current": 16, "gas": 7, "water": 6, "hvac": 7, "electrical": 6, "other": 3}     # всего не больше app.MAX_LOTS
 
 
 def open_lots(con):
@@ -31,13 +31,13 @@ def open_lots(con):
             yield dict(lot), c
 
 
-def fetch(seconds):
+def fetch(seconds, only=()):
     """Карточки и сроки с портала. Идём по отраслям по очереди, портал просит паузу 5 секунд."""
     con, stop = db.connect(), time.time() + seconds
     trace.init(con)
     con.execute(details.SCHEMA)
     known = {r[0] for r in con.execute("SELECT lot_number FROM lot_details")}
-    queues = {k: [] for k in PER_INDUSTRY if k != "other"}
+    queues = {k: [] for k in only or PER_INDUSTRY if k != "other"}
     for lot, c in open_lots(con):
         if c["industry"] in queues and lot["lot_number"] not in known:
             queues[c["industry"]].append(lot)
@@ -99,6 +99,6 @@ def load(con):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["fetch"]:
-        fetch(int(sys.argv[2]) if len(sys.argv) > 2 else 60)
+        fetch(int(sys.argv[2]) if len(sys.argv) > 2 else 60, sys.argv[3:])
     else:
         build()

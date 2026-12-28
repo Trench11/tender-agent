@@ -143,7 +143,7 @@ def main():
         items.append((l, c, s, deadline))
 
     relevant = sum(d["relevant"] for d in cls.values())
-    stats = (f"Лотов в базе за день: {len(lots)}, классифицировано {len(cls)}, по трём отраслям {relevant}, "
+    stats = (f"Лотов в базе за день: {len(lots)}, классифицировано {len(cls)}, по нашим отраслям {relevant}, "
              f"по профилю {len(fit)}, оценено {len(scored)}, от {args.min_score} баллов {len(ranked)}, "
              f"сбоев {len(f1) + len(f2)}")
     items.sort(key=lambda x: -x[2]["score"])

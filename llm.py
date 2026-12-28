@@ -25,7 +25,7 @@ PROVIDERS = {
     "mistral": ("https://api.mistral.ai/v1", "mistral-small-latest"),
 }
 # Критик и экстрактор нарочно от разных компаний: модель не проверяет сама себя.
-ROLE_CHAIN = {"classifier": [("groq", "openai/gpt-oss-20b"), ("groq", "openai/gpt-oss-120b")],
+ROLE_CHAIN = {"classifier": [("groq", "openai/gpt-oss-120b"), ("groq", "openai/gpt-oss-20b")],
               "extractor": [],
               "critic": [("groq", "openai/gpt-oss-120b"), ("openrouter", "nvidia/nemotron-3.5-super-vl:free")],
               "scorer": []}       # у Mistral бесплатный тариф не включает API (ошибка 402), включить можно через SCORER_PROVIDER=mistral

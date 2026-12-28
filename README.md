@@ -7,7 +7,7 @@ A multi-agent assistant for small contractors in Kazakhstan. It reads public ten
 | Step | Type | What it does |
 |---|---|---|
 | Collector | code | Reads public search pages, one request per 5 seconds |
-| Classifier | LLM | Sorts tenders into low-current systems, water and sewerage, gas, other |
+| Classifier | LLM | Sorts tenders into low-current systems, water and sewerage, gas, heating and ventilation, electrical work, other |
 | Scorer | LLM + code | The model judges work fit and region, code computes score, amounts and blockers |
 | Extractor | LLM | Pulls conditions from the tender card or an uploaded document, each with a verbatim quote |
 | Critic | code + LLM | Code checks that the quote exists, the model checks that the claim follows from it. Rejected claims go back once, then to manual review |
