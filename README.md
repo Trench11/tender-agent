@@ -45,7 +45,7 @@ New Web Service from this repository. Build command `pip install -r requirements
 
 ## Limits
 
-- Scoring uses the tender title, customer and amount. The full specification has to be uploaded by the user, because the portal's robots.txt forbids downloading files automatically.
+- Scoring uses the tender title, customer and amount. The demo reviews the tender card; the buyer's full specification is not fetched yet. A document from any platform can be uploaded for review.
 - Score weights are set by hand and accuracy has not been measured on a labelled set.
 - The procurement portal does not answer requests from the public demo's server, so the demo uses saved tender cards and a dated copy of the registers. Run locally from Kazakhstan, the live lookups work.
 - The demo company is fictional. The public demo starts from a small snapshot of tenders whose deadlines may have passed.

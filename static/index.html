@@ -61,8 +61,11 @@
     <p class="lead" data-t="lead_lot"></p>
     <form id="analyse" class="box" novalidate>
       <label><span data-t="lot"></span><select name="lot"></select></label>
-      <label class="drop"><input type="file" name="file" accept=".pdf,.docx,.txt"><span id="file-name"></span></label>
       <button class="primary" data-t="analyse"></button>
+      <details class="own"><summary data-t="own"></summary>
+        <p class="meta" data-t="own_why"></p>
+        <label class="drop"><input type="file" name="file" accept=".pdf,.docx,.txt"><span id="file-name"></span></label>
+      </details>
     </form>
     <p id="lot-msg" class="msg" role="status"></p>
     <div id="lot-out" class="out"></div>

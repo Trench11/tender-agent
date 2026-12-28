@@ -152,3 +152,5 @@ a.primary { display: inline-flex; align-items: center; justify-content: center; 
 #signin { display: grid; gap: 16px; }
 #signin[hidden] { display: none; }
 @media (max-width: 600px) { .lot.mine { grid-template-columns: 1fr; } }
+.own summary { cursor: pointer; color: var(--accent); min-height: 32px; }
+.own .meta { margin: 4px 0 12px; }

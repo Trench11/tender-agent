@@ -16,8 +16,8 @@ const T = {
     no_region: "регион не указан", no_amount: "сумма не указана", no_due: "срок на портале", closed: "приём закрыт",
     due_h: n => `осталось ${n} ч`, due_d: d => `до ${d}`,
     why: "Почему", missing: "Проверьте до подачи", risks: "Чем рискуете", to_lot: "Показать условия", portal: "Открыть на goszakup",
-    h_lot: "Что требует заказчик", lead_lot: "Выберите лот или приложите техзадание. Мы выпишем условия и к каждому покажем цитату из документа.",
-    lot: "Лот", no_lot: "Без лота, только файл", drop: "Приложить техзадание: PDF, DOCX или TXT до 10 МБ", analyse: "Показать условия",
+    h_lot: "Что требует заказчик", lead_lot: "Выберите лот. Мы выпишем условия заказчика и к каждому покажем цитату.",
+    lot: "Лот", own: "Лот с другой площадки?", own_why: "Загрузите документ заказчика, разберём его так же. Сами вы ничего не составляете.", drop: "Выбрать файл: PDF, DOCX или TXT до 10 МБ", analyse: "Показать условия",
     analysing: "Читаем документ и сверяем цитаты.", manual: "Не смогли подтвердить, проверьте сами", absent: "Об этом в документе не сказано",
     absent_note: "Требование может быть в техзадании на портале.", critic_off: "Вторая проверка не сработала. Сверьте условия с документом.",
     cut: "Документ длинный, разобрано начало.", card_off: "Карточка с портала недоступна, разобран только файл.", until: "Приём заявок до",
@@ -35,7 +35,7 @@ const T = {
     e_profile: "Заполните услуги и отрасль.", e_amounts: "Минимальная сумма больше максимальной.", e_limit: "Дневной лимит демо исчерпан. Попробуйте завтра.",
     e_busy: "Сейчас много запросов. Повторите через минуту.", e_nothing: "Выберите лот или приложите файл.", e_file_big: "Файл больше 10 МБ.",
     e_file_bad: "Не удалось прочитать файл. Нужен PDF, DOCX или TXT с текстом, не скан.", e_no_lot: "Лот не найден. Обновите страницу.",
-    e_portal: "Портал не отдал карточку лота. Выберите другой лот или приложите техзадание.", e_models: "Модели перегружены. Повторите через минуту.",
+    e_portal: "Портал не отдал карточку лота. Выберите другой лот.", e_models: "Модели перегружены. Повторите через минуту.",
     e_bin: "В БИН должно быть 12 цифр.", e_find: "Портал не ответил. Повторите или введите БИН.", e_short: "Напишите хотя бы 3 буквы названия или БИН.", e_net: "Нет связи с сервером. Повторите через минуту.",
   },
   en: {
@@ -56,7 +56,7 @@ const T = {
     due_h: n => `${n} h left`, due_d: d => `until ${d}`,
     why: "Why this score", missing: "Check before bidding", risks: "Risks", to_lot: "Review conditions", portal: "Open on the portal",
     h_lot: "What the buyer requires", lead_lot: "One agent lists the conditions, another checks each one against the text. Without a quote from the document a condition is not shown.",
-    lot: "Tender", no_lot: "No tender, file only", drop: "Specification, if you have it: PDF, DOCX or TXT up to 10 MB", analyse: "Review",
+    lot: "Tender", own: "A tender from another platform?", own_why: "Upload the buyer's document and we review it the same way.", drop: "Choose a file: PDF, DOCX or TXT up to 10 MB", analyse: "Review",
     analysing: "One agent is reading, the critic is checking quotes.", manual: "Not confirmed, check yourself", absent: "Not found in the document",
     absent_note: "The requirement may be in the specification on the portal.", critic_off: "The critic did not answer. Only the presence of quotes was checked.",
     cut: "The document is long, only the beginning was read.", card_off: "The portal card is unavailable, only the file was read.", until: "Bids accepted until",
@@ -74,7 +74,7 @@ const T = {
     e_profile: "Fill in services and industry.", e_amounts: "The minimum amount is above the maximum.", e_limit: "The demo's daily limit is used up. Try tomorrow.",
     e_busy: "Too many requests now. Try again in a minute.", e_nothing: "Choose a tender or attach a file.", e_file_big: "The file is over 10 MB.",
     e_file_bad: "Could not read the file. Use a PDF, DOCX or TXT with text, not a scan.", e_no_lot: "Tender not found. Reload the page.",
-    e_portal: "The portal did not return this tender. Choose another or attach the specification.", e_models: "The models are overloaded. Try again in a minute.",
+    e_portal: "The portal did not return this tender. Choose another one.", e_models: "The models are overloaded. Try again in a minute.",
     e_bin: "A BIN has 12 digits.", e_find: "The portal did not answer. Try again or type the BIN.", e_short: "Type at least 3 letters of the name, or the BIN.", e_net: "No connection to the server. Try again in a minute.",
   },
 };
@@ -246,7 +246,7 @@ function lotRow(x) {
       el("span", { className: "name" }, x.name), el("span", { className: "meta" }, x.region || t("no_region"))),
     el("span", { className: "sum" }, money(x.amount), due(x)));
   const review = el("button", { type: "button", className: "primary" }, t("to_lot"));
-  review.onclick = () => { $("#analyse").lot.value = x.id; openTab("lot"); scrollTo(0, 0); $("#analyse").requestSubmit(); };
+  review.onclick = () => { $("#analyse").lot.value = x.id; file.value = ""; drawFile(); openTab("lot"); scrollTo(0, 0); $("#analyse").requestSubmit(); };
   const li = el("li", { className: `lot ${x.verdict}${open ? " open" : ""}` }, row, el("div", { className: "more", id }, el("div", {},
     el("div", { className: "body" },
       el("div", {}, el("h3", {}, t("why")), el("p", {}, x.blockers.join(". ") || x.reason), el("p", { className: "meta" }, x.method || "")), customer(x),
@@ -312,6 +312,7 @@ $("#skipped").onclick = () => { showSkip = !showSkip; drawLots(); };
 const file = $("#analyse").file, drop = $(".drop");
 const drawFile = () => { const f = file.files[0]; drop.classList.toggle("has", !!f); $("#file-name").textContent = f ? f.name : t("drop"); };
 file.onchange = drawFile;
+$("#analyse").lot.onchange = () => { file.value = ""; drawFile(); };      // выбрали лот, значит разбираем его, а не прежний файл
 drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files.length) { file.files = e.dataTransfer.files; drawFile(); } };
@@ -321,7 +322,7 @@ $("#analyse").onsubmit = e => {
   submit(f, "#lot-msg", t("analysing"), async () => {
     if (file.files[0]?.size > 10 * 1024 * 1024) throw new Error(t("e_file_big"));
     review = null; $("#lot-out").replaceChildren();
-    const body = new FormData(); body.append("lot", f.lot.value); if (file.files[0]) body.append("file", file.files[0]);
+    const body = new FormData(); if (file.files[0]) body.append("file", file.files[0]); else body.append("lot", f.lot.value);
     review = await api("analyse", { method: "POST", body }); say("#lot-msg"); drawReview();
   });
 };
@@ -381,7 +382,7 @@ function drawForms() {
   $("#industries").replaceChildren(...meta.industries.map(i => el("label", {}, el("input", { type: "checkbox", value: i.id, checked: first ? meta.demo.industries.includes(i.id) : on.has(i.id) }),
     el("span", {}, lang === "en" ? INDUSTRY_EN[i.id] || i.title : i.title))));
   const s = $("#analyse").lot, cur = s.value;
-  s.replaceChildren(...meta.lots.map(l => el("option", { value: l.id }, `${l.name.slice(0, 90)}, ${money(l.amount)}`)), el("option", { value: "" }, t("no_lot")));
+  s.replaceChildren(...meta.lots.map(l => el("option", { value: l.id }, `${l.name.slice(0, 90)}, ${money(l.amount)}`)));
   if (cur) s.value = cur;
   drawRegions(); drawFile();
 }
