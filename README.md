@@ -54,3 +54,13 @@ New Web Service from this repository. Build command `pip install -r requirements
 - The procurement portal does not answer requests from the public demo's server, so the demo uses saved tender cards and a dated copy of the registers. Run locally from Kazakhstan, the live lookups work.
 - The demo company is fictional. The public demo starts from a small snapshot of tenders whose deadlines may have passed.
 - This is a hint, not legal advice.
+
+## Third-party components
+
+- Python packages: FastAPI, Uvicorn, python-multipart, OpenAI SDK, pypdf, python-docx, python-dotenv, requests, truststore, psycopg. Versions are in `requirements.txt`.
+- Models, called through their APIs: Gemini (Google), gpt-oss (OpenAI) through Groq, a backup model through OpenRouter.
+- Services: Render (hosting), Neon (PostgreSQL), Telegram Bot API.
+- Font: Golos Text.
+- Data: public tenders and registers from goszakup.gov.kz.
+
+The application code, agent logic and prompts were written for this hackathon.
