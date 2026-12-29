@@ -33,13 +33,18 @@ class LiveTests(unittest.TestCase):
 
     def test_order_and_clean_run(self):
         done = [e["step"] for e in self.go() if e.get("state") != "working"]
-        self.assertEqual(done, ["start", "classifier", "scorer", "extractor", "quotes", "critic", "result"])
+        self.assertEqual(done, ["start", "classifier", "scorer", "extractor", "quotes", "critic", "orchestrator", "result"])
 
     def test_both_planted_claims_are_caught(self):
         ev = self.go(plant=True)
         self.assertTrue(next(e for e in ev if e["step"] == "quotes")["rejected"][0]["planted"])
         self.assertTrue(next(e for e in ev if e["step"] == "critic" and e["state"] == "done")["rejected"][0]["planted"])
         self.assertEqual((ev[-1]["planted"], ev[-1]["caught"], len(ev[-1]["facts"])), (2, 2, 1))
+
+    def test_orchestrator_decisions_follow_the_checks(self):
+        kinds = lambda ev: [(e["action"], e["count"]) for e in ev if e["step"] == "orchestrator"]
+        self.assertEqual(kinds(self.go()), [("accept", 1)])                       # спорить не о чем: повтора нет
+        self.assertEqual(kinds(self.go(plant=True)), [("retry", 2), ("accept", 1)])
 
     def test_missed_claim_is_reported_honestly(self):
         self.assertEqual(self.go(plant=True, trust_all=True)[-1]["caught"], 1)

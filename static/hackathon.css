@@ -15,6 +15,8 @@ main > section + section { margin-top: 48px; }
 .steps > li { position: relative; padding: 0 0 22px 32px; }
 .steps > li::before { content: ""; position: absolute; left: 0; top: 5px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); background: var(--accent); }
 .steps > li.code::before { background: var(--ground); }
+.steps > li.orch::before { border-radius: 2px; transform: rotate(45deg); }
+.steps > li.orch p { font-weight: 500; }
 .steps > li.working::before { background: var(--ground); border-color: var(--field); border-top-color: var(--accent); animation: turn .8s linear infinite; }
 .steps > li.failed::before { background: var(--warn); border-color: var(--warn); }
 .steps > li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 25px; bottom: -3px; width: 2px; background: var(--edge); }

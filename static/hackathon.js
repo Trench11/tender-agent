@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
 const INDUSTRY = { low_current: "alarm and video systems", water: "water and sewerage", gas: "gas supply", hvac: "heating and ventilation", electrical: "electrical work", other: "another industry" };
-const NAME = { classifier: "Classifier", scorer: "Scorer", extractor: "Extractor", quotes: "Quote check", critic: "Critic" };
+const NAME = { classifier: "Classifier", scorer: "Scorer", extractor: "Extractor", quotes: "Quote check", critic: "Critic", orchestrator: "Orchestrator" };
 const DOING = { classifier: "Deciding which industry this work belongs to", scorer: "Comparing the work with the company profile", extractor: "Looking for conditions and exact quotes", critic: "Checking that each condition follows from its quote" };
 const ERROR = { busy: "Another run is in progress. Try again in a minute.", no_lot: "This tender is no longer in the set. Reload the page.", models: "The free models are overloaded right now.", limit: "The daily limit of free model calls is used up.", net: "The run stopped because of an error." };
 const n = (k, one, many = one + "s") => `${k} ${k === 1 ? one : many}`;
@@ -20,6 +20,12 @@ const TEXT = {
   critic: e => [el("p", {}, `Confirmed ${n(e.passed, "condition")}, rejected ${e.rejected.length}.`), ...e.rejected.map(reject)],
 };
 
+const DECISION = {
+  retry: e => `Sends ${n(e.count, "rejected condition")} back to the Extractor, with the reasons. One retry is allowed.`,
+  manual: e => `No retries left. Sends ${n(e.count, "condition")} to manual review.`,
+  accept: e => e.critic_ran ? "Nothing left to dispute. Accepts the result and stops." : "The Critic is unavailable. Accepts conditions with a verified quote and marks the result.",
+};
+
 function draw(e) {
   if (e.step === "start") {
     say("");
@@ -31,6 +37,7 @@ function draw(e) {
     open = el("li", { className: "working" }, el("div", { className: "head" }, el("b", {}, NAME[e.step]), el("span", {}, "AI agent")), el("p", { className: "meta" }, DOING[e.step]));
     return steps.append(open);
   }
+  if (e.step === "orchestrator") return steps.append(el("li", { className: "orch" }, el("div", { className: "head" }, el("b", {}, NAME.orchestrator), el("span", {}, "plain code, decision")), el("p", {}, DECISION[e.action](e))));
   if (e.step === "quotes") return steps.append(el("li", { className: "code" }, el("div", { className: "head" }, el("b", {}, NAME.quotes), el("span", {}, "plain code")), TEXT.quotes(e)));
   open.className = e.state === "failed" ? "failed" : "";
   open.replaceChildren(el("div", { className: "head" }, el("b", {}, NAME[e.step]), el("span", {}, e.state === "failed" ? "no answer" : `${e.model}, ${(e.ms / 1000).toFixed(1)} s`)),

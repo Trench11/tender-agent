@@ -26,9 +26,15 @@ def planted(facts, source):
 def run(lot, card, industries, company, emit, plant=False, outage=False, spend=lambda: None):
     text = details.as_text(card)
     source, fakes, facts, caught = extractor.norm(text), [], {}, set()     # caught: что проверки действительно отклонили
+    bad_now = []                                                           # что отклонено в текущей попытке
+
+    def decide(action, **data):         # решение оркестратора, обычный код без модели
+        emit({"step": "orchestrator", "state": "done", "action": action, **data})
 
     def ask(role, system, user, validate):
         spend()
+        if role == "extractor" and bad_now:
+            decide("retry", count=len(bad_now))
         emit({"step": role, "state": "working"})
         res = llm.ask_json(role, system + "\n" + ENGLISH[role], user, validate, skip=1 if outage and role == "classifier" else 0)
         if role == "extractor" and plant and not fakes:     # подбрасываем один раз, на исправлении агент уже отвечает сам
@@ -61,15 +67,21 @@ def run(lot, card, industries, company, emit, plant=False, outage=False, spend=l
             done("extractor", res, attempt=attempt, count=len(decision["facts"]), planted=len(fakes) if attempt == 1 else 0)
         elif agent == "quotes":
             facts[attempt] = decision["good"]
+            bad_now[:] = decision["bad"]
             caught.update(f["text"] for f in decision["bad"] if is_fake(f))
             emit({"step": "quotes", "state": "done", "attempt": attempt, "passed": len(decision["good"]),
                   "rejected": [{"text": f["text"], "quote": f["quote"], "planted": is_fake(f)} for f in decision["bad"]]})
         elif agent == "critic":
             bad = [{**facts[attempt][int(i)], "problem": p} for i, p in decision.items() if p != "ok"]
+            bad_now.extend(bad)
             caught.update(f["text"] for f in bad if is_fake(f))
             done("critic", res, attempt=attempt, passed=len(decision) - len(bad),
                  rejected=[{"text": f["text"], "quote": f["quote"], "problem": f["problem"], "planted": is_fake(f)} for f in bad])
     out = critic.analyse(text, log, ask)
+    if out["manual"]:
+        decide("manual", count=len(out["manual"]))
+    else:
+        decide("accept", count=len(out["facts"]), critic_ran=out["critic_ran"])
     emit({"step": "result", "summary": out["summary"], "facts": out["facts"], "manual": [f["text"] for f in out["manual"]],
           "critic_ran": out["critic_ran"], "attempts": out["attempts"],
           "caught": len(caught) if fakes else None, "planted": len(fakes)})
